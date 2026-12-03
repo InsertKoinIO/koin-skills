@@ -9,7 +9,7 @@ Patch release: binding several interfaces in the Compiler Plugin DSL now uses co
 Update: `/plugin marketplace update koin-skills`.
 
 ### Fixed
-- Several interfaces (Compiler Plugin DSL): `single<Impl>() binds arrayOf(A::class, B::class)`. The chained `bind A::class bind B::class`, shown until now in the cheat sheet and the DSL migration guide, doesn't compile: after the first `bind` the definition is typed as `A`
+- Several interfaces (Compiler Plugin DSL): `single<Impl>() binds arrayOf(A::class, B::class)`. The chained `bind A::class bind B::class`, shown until now in the cheat sheet and the DSL migration guide, doesn't compile: after the first `bind` the definition is typed as `A`. List only types the class implements: `binds` doesn't type-check them
 
 ## [2.0.2] - 2026-11-05
 
