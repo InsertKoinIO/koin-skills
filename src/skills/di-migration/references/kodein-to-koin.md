@@ -188,7 +188,7 @@ For multiple runtime args, list each `@InjectedParam` parameter — order matche
 | `val r: Repo = di.direct.instance()`    | `val r: Repo = get()`           |
 | `val r: Repo by instance(tag = "x")`    | `val r: Repo by inject(named("x"))` |
 | `val r: () -> Repo by provider()` (new instance per call when bound to `provider`) | `factory<Repo>()` + a `Scope` constructor parameter, `scope.get<Repo>()` on each call — a service locator, user's OK first (`references/rules.md` §8; "Lazy and Provider" in `references/dagger-to-koin.md`). `Lazy<Repo>` only matches Kodein `provider()` over a `singleton` binding — semantics differ for `provider` bindings. |
-| `val r: Repo? by instanceOrNull()`      | `val r: Repo? by injectOrNull()` (or auto `Repo?` constructor param) |
+| `val r: Repo? by instanceOrNull()`      | Default: nullable constructor parameter, `class X(private val repo: Repo?)` — the Compiler Plugin DSL resolves `T?` as optional (`references/koin-compiler-plugin-dsl.md`); Classic DSL: `getOrNull()` in the lambda. Android / framework entry point: `val r: Repo? by getKoin().injectOrNull()` — `injectOrNull` is a `Koin` / `Scope` member, not a `ComponentCallbacks` / `KoinComponent` extension: unprefixed, it compiles only where `this` is a `Scope` |
 
 Constructor injection everywhere else — `references/principles.md` rule 1–2.
 
