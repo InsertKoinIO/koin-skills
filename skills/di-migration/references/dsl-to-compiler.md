@@ -314,14 +314,14 @@ val repoModule = module {
 ```kotlin
 // BEFORE: Old DSL
 val module = module {
-    single { ServiceImpl(get()) } bind ServiceA::class bind ServiceB::class
+    single { ServiceImpl(get()) } binds arrayOf(ServiceA::class, ServiceB::class)
 }
 ```
 
 ```kotlin
 // AFTER: Compiler Plugin DSL
 val module = module {
-    single<ServiceImpl>() bind ServiceA::class bind ServiceB::class
+    single<ServiceImpl>() binds arrayOf(ServiceA::class, ServiceB::class)
 }
 ```
 

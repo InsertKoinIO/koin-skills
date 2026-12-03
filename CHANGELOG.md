@@ -3,6 +3,14 @@
 All notable changes to the **koin** plugin (successor of `koin-migration`) are documented in this file.
 This project follows [Semantic Versioning](https://semver.org/).
 
+## [2.0.3] - 2026-12-03
+
+Patch release: binding several interfaces in the Compiler Plugin DSL now uses code that compiles.
+Update: `/plugin marketplace update koin-skills`.
+
+### Fixed
+- Several interfaces (Compiler Plugin DSL): `single<Impl>() binds arrayOf(A::class, B::class)`. The chained `bind A::class bind B::class`, shown until now in the cheat sheet and the DSL migration guide, doesn't compile: after the first `bind` the definition is typed as `A`
+
 ## [2.0.2] - 2026-11-05
 
 Patch release: versions resolved at task time, so a new Koin or Compiler Plugin release needs no skill update — and never a pre-release unless asked.
