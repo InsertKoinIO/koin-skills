@@ -3,6 +3,14 @@
 All notable changes to the **koin** plugin (successor of `koin-migration`) are documented in this file.
 This project follows [Semantic Versioning](https://semver.org/).
 
+## [2.0.3] - 2026-12-03
+
+Patch release: the Kodein migration maps optional dependencies to code that compiles.
+Update: `/plugin marketplace update koin-skills`.
+
+### Fixed
+- `di-migration` (Kodein): `by instanceOrNull()` → a nullable constructor parameter by default; at an Android / framework entry point, `by getKoin().injectOrNull()`, or `scope.getOrNull()` in a component with its own scope. The unprefixed `by injectOrNull()` didn't compile there. An optional dependency Kodein still owns is bridged first: nothing checks a `T?` at compile time
+
 ## [2.0.2] - 2026-11-05
 
 Patch release: versions resolved at task time, so a new Koin or Compiler Plugin release needs no skill update — and never a pre-release unless asked.
