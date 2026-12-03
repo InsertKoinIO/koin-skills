@@ -9,7 +9,7 @@ Patch release: the Kodein migration maps optional dependencies to code that comp
 Update: `/plugin marketplace update koin-skills`.
 
 ### Fixed
-- `di-migration` (Kodein): `by instanceOrNull()` → a nullable constructor parameter by default; at an Android / framework entry point, `by getKoin().injectOrNull()` — the unprefixed `by injectOrNull()` didn't compile there
+- `di-migration` (Kodein): `by instanceOrNull()` → a nullable constructor parameter by default; at an Android / framework entry point, `by getKoin().injectOrNull()`, or `scope.getOrNull()` in a component with its own scope. The unprefixed `by injectOrNull()` didn't compile there. An optional dependency Kodein still owns is bridged first: nothing checks a `T?` at compile time
 
 ## [2.0.2] - 2026-11-05
 
