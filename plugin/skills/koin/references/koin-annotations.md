@@ -139,7 +139,7 @@ the compiler plugin's discovery wiring is bypassed.
 | `@InjectedParam`          | Constructor param              | Runtime values via `parametersOf(...)` at call site |
 | `@Named("auth")`          | Class or param                 | String qualifier                      |
 | `@Qualifier`              | On your own annotation         | Custom type-safe qualifier            |
-| `@Property("api.url")`    | Constructor param              | Inject Koin property value (file / environment values are `String`s) |
+| `@Property("api.url")`    | Constructor param              | Inject Koin property value |
 | `@Provided`               | Param (also class, function)   | A value given at runtime (`declare`), not by a definition. Skipped by the compile-time check: never declared → runtime failure. On a class: every use of that type is externally provided |
 
 ```kotlin

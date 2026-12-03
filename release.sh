@@ -3,7 +3,7 @@
 # uploading the .skill bundles and the plugin .zip as release assets.
 #
 # Usage:
-#   ./release.sh                  # use version from .claude-plugin/plugin.json
+#   ./release.sh                  # use version from plugin/.claude-plugin/plugin.json
 #   ./release.sh 1.2.0            # override version
 #   ./release.sh --draft          # create as draft
 #   ./release.sh 1.2.0 --draft    # both
@@ -32,7 +32,7 @@ gh auth status >/dev/null 2>&1 || { echo "error: run 'gh auth login' first" >&2;
 
 # --- resolve version --------------------------------------------------------
 
-MANIFEST_VERSION="$(jq -r .version .claude-plugin/plugin.json)"
+MANIFEST_VERSION="$(jq -r .version plugin/.claude-plugin/plugin.json)"
 VERSION="${VERSION:-$MANIFEST_VERSION}"
 TAG="v$VERSION"
 
@@ -54,7 +54,7 @@ fi
 
 ./build.sh >/dev/null
 if [[ -n "$(git status --porcelain)" ]]; then
-  echo "error: ./build.sh changed skills/ — commit the generated skills before releasing" >&2
+  echo "error: ./build.sh changed plugin/ — commit the generated plugin before releasing" >&2
   git status --short >&2
   exit 1
 fi

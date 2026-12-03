@@ -32,7 +32,6 @@ definition: give it to Koin in `startKoin`.
 |---|---|---|
 | Android `Context` / `Application` | `androidContext(this@MainApplication)` | Plain `Context` / `Application` parameter |
 | Any other object (platform flags, a resource id, a config) | `koin.declare(value)` — qualified: `koin.declare(value, qualifier<Q>())` | `@Provided` parameter (+ the qualifier annotation) |
-| A configuration value (properties) | `properties(mapOf("api.url" to url))` — file / environment loaders: Properties in `references/index.md` | `@Property("api.url")` parameter — file / environment values are `String`s |
 
 ```kotlin
 // KMP — commonMain: each platform passes its values to initApp()
@@ -47,7 +46,6 @@ fun initApp(appConfig: AppConfig, platformConfig: KoinAppDeclaration? = null) =
 // androidMain — Application.onCreate()
 initApp(appConfig = AppConfig(debug = BuildConfig.DEBUG)) {
     androidContext(this@MainApplication)
-    koin.declare(BuildConfig.API_URL, qualifier<ApiUrl>())   // consumer: @Provided @ApiUrl url: String
 }
 ```
 

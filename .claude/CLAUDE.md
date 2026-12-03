@@ -6,11 +6,17 @@ themselves.
 
 ## Source of truth
 
-**Never modify `skills/` directly — edit `src/`, then run `./build.sh`.** `skills/`
-at the repo root is generated and committed: it is the installed plugin
-(marketplace `"source": "./"`, `claude --plugin-dir .`, the Anthropic directory
-tracking `main`), so it can't be git-ignored. CI fails when it differs from a
-fresh build; `.gitattributes` collapses it in PR diffs.
+**Never modify `plugin/skills/` directly — edit `src/`, then run `./build.sh`.**
+`plugin/` is the installed plugin (marketplace `"source": "./plugin"`,
+`claude --plugin-dir plugin`, the Anthropic directory tracking `main` with plugin
+path `plugin`). Its `skills/` and `LICENSE` are generated and committed, so they
+can't be git-ignored. CI fails when they differ from a fresh build;
+`.gitattributes` collapses them in PR diffs.
+
+`plugin/` holds only Markdown, text, JSON, YAML and images: the directory refuses
+scripts and `CLAUDE.md` / `AGENTS.md` from unverified organizations, so repo
+tooling (`build.sh`, `scripts/`, these notes) stays outside it.
+`scripts/check_build.py` enforces it.
 
 Each skill's sources live under **`src/skills/<name>/`** — `SKILL.md` and
 skill-specific `references/`:
@@ -20,11 +26,11 @@ skill-specific `references/`:
 - `src/skills/di-migration/` — move definitions from another DI framework, Koin KSP or Koin 3.x
 - `src/skills/koin-diagnose/` — Koin errors and app behavior (static suspects → Kotzilla MCP + SDK)
 
-Plugin manifests live under **`.claude-plugin/`**:
+Plugin manifests:
 
-- `plugin.json` — plugin metadata (name, version, description) used by the
-  installed plugin
-- `marketplace.json` — makes the repo installable via
+- `plugin/.claude-plugin/plugin.json` — plugin metadata (name, version,
+  description) used by the installed plugin
+- `.claude-plugin/marketplace.json` (repo root) — makes the repo installable via
   `/plugin marketplace add InsertKoinIO/koin-skills` followed by
   `/plugin install koin@koin-skills`. The marketplace `name`
   becomes the `@marketplace` suffix; each `plugins[].name` must match the
@@ -41,9 +47,9 @@ to. Links to Koin docs use full `https://insert-koin.io/docs/...` URLs.
 
 Sources are duplication-free: `src/skills/<name>/` holds only that skill's own
 files, `src/shared/` holds the shared references. Skills link to shared files as
-`references/<file>.md` — those paths exist only in the generated `skills/`.
+`references/<file>.md` — those paths exist only in the generated `plugin/skills/`.
 
-`./build.sh` regenerates complete, self-contained skills in **`skills/`**
+`./build.sh` regenerates complete, self-contained skills in **`plugin/skills/`**
 (committed): each skill's own files + a copy of every `src/shared/*.md` in its
 `references/`. Three checks make it fail:
 
@@ -53,7 +59,8 @@ files, `src/shared/` holds the shared references. Skills link to shared files as
 - a skill file that would shadow a shared one
 - `scripts/check_build.py` (after) — every generated skill holds all its source
   files and all shared files, byte-identical, every `references/*.md` link
-  resolves, and `build/plugin/`, each `.skill` bundle and the plugin zip match `skills/`.
+  resolves, `build/plugin/`, each `.skill` bundle and the plugin zip match
+  `plugin/skills/`, and `plugin/` holds only file types the directory accepts.
 
 Local drafts go in `draft/` (git-ignored, never shipped).
 
@@ -63,11 +70,12 @@ Local drafts go in `draft/` (git-ignored, never shipped).
 ./build.sh
 ```
 
-This validates `.claude-plugin/plugin.json` and `.claude-plugin/marketplace.json`
-(including that the plugin name is consistent across both), regenerates
-`skills/`, copies the plugin to `build/plugin/` (the evals write their suite
+This validates `plugin/.claude-plugin/plugin.json` and `.claude-plugin/marketplace.json`
+(including that the plugin name is consistent across both and that the
+marketplace source is `./plugin`), regenerates `plugin/skills/` and
+`plugin/LICENSE`, copies the plugin to `build/plugin/` (the evals write their suite
 there, never into the repo) and builds `build/<skill>-skill.skill` (one per
-skill) and `build/koin-plugin.zip`. Commit `src/` and `skills/` together;
+skill) and `build/koin-plugin.zip`. Commit `src/` and `plugin/` together;
 everything under `build/` is git-ignored.
 
 ## Evals
@@ -88,7 +96,7 @@ this plugin with `./build.sh` and runs it with `claude plugin eval`. Its
    - Frontmatter `description` (so the skill triggers on the new framework's name)
 3. Add at least one eval case in the evals repo (`cases/di-migration.json`)
 4. Run `./build.sh`
-5. Bump `version` in `.claude-plugin/plugin.json` (MINOR) and add a `CHANGELOG.md` entry
+5. Bump `version` in `plugin/.claude-plugin/plugin.json` (MINOR) and add a `CHANGELOG.md` entry
 
 > Note: adding a new migration path **does not** require touching
 > `.claude-plugin/marketplace.json` — that file describes the plugin package,
@@ -98,7 +106,7 @@ this plugin with `./build.sh` and runs it with `claude plugin eval`. Its
 ## Releasing
 
 Versioning, tagging, and publishing are scripted. See [RELEASING.md](./RELEASING.md).
-Key rule: `.claude-plugin/plugin.json` `version` and the latest `CHANGELOG.md`
+Key rule: `plugin/.claude-plugin/plugin.json` `version` and the latest `CHANGELOG.md`
 heading must agree before running `./release.sh`.
 
 ## Koin / skill content guidance

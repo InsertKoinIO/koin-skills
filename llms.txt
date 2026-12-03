@@ -17,10 +17,10 @@ npx skills add InsertKoinIO/koin-skills
 
 ## Skills
 
-- [koin-setup](https://github.com/InsertKoinIO/koin-skills/blob/main/skills/koin-setup/SKILL.md): set up Koin in a new or legacy project, or alongside an existing DI container
-- [koin](https://github.com/InsertKoinIO/koin-skills/blob/main/skills/koin/SKILL.md): write Koin code following the project's style and the Koin rules
-- [di-migration](https://github.com/InsertKoinIO/koin-skills/blob/main/skills/di-migration/SKILL.md): progressive migration from Hilt, Dagger, Toothpick, Kodein, Koin KSP or Koin 3.x, module by module
-- [koin-diagnose](https://github.com/InsertKoinIO/koin-skills/blob/main/skills/koin-diagnose/SKILL.md): Koin errors and app behavior, proven with the Kotzilla MCP + SDK
+- [koin-setup](https://github.com/InsertKoinIO/koin-skills/blob/main/plugin/skills/koin-setup/SKILL.md): set up Koin in a new or legacy project, or alongside an existing DI container
+- [koin](https://github.com/InsertKoinIO/koin-skills/blob/main/plugin/skills/koin/SKILL.md): write Koin code following the project's style and the Koin rules
+- [di-migration](https://github.com/InsertKoinIO/koin-skills/blob/main/plugin/skills/di-migration/SKILL.md): progressive migration from Hilt, Dagger, Toothpick, Kodein, Koin KSP or Koin 3.x, module by module
+- [koin-diagnose](https://github.com/InsertKoinIO/koin-skills/blob/main/plugin/skills/koin-diagnose/SKILL.md): Koin errors and app behavior, proven with the Kotzilla MCP + SDK
 
 ## Key Koin facts
 

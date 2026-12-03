@@ -43,7 +43,7 @@ Gradle convention plugins: see "Convention plugins" in `references/gradle.md`.
 | `@Inject constructor`         | `@Factory` on class (new instance per injection)        |
 | `@Singleton`                  | `@Singleton`                                            |
 | `@Reusable`                   | `@Singleton` (closest approximation)                   |
-| `@Component.Factory` / `@Component.Builder` | `startKoin { }`; each `@BindsInstance` argument → a startup value: `androidContext`, `koin.declare` + `@Provided`, or `@Property` ("Values known at startup" in `references/entry-points.md`) |
+| `@Component.Factory` / `@Component.Builder` | `startKoin { }`; each `@BindsInstance` argument → a startup value: `androidContext` or `koin.declare` + `@Provided` ("Values known at startup" in `references/entry-points.md`) |
 | `@Subcomponent.Factory` argument | A value declared into the scope when it opens ("Scope with a runtime value" in `references/scopes.md`) |
 | `MembersInjector`             | `by inject()` delegate or `get()` direct            |
 | Custom `@Qualifier`           | **Reuse as-is** — works directly with Koin Compiler |

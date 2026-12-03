@@ -2,20 +2,25 @@
 """Post-build check: every built skill is complete and matches its sources.
 
 For each src/skills/<name>/ source:
-  - skills/<name>/ holds every source file, byte-identical
-  - skills/<name>/references/ holds every src/shared/*.md, byte-identical
+  - plugin/skills/<name>/ holds every source file, byte-identical
+  - plugin/skills/<name>/references/ holds every src/shared/*.md, byte-identical
   - every `references/<file>.md` link in the built skill resolves
-  - build/plugin/skills/<name>/ is identical to skills/<name>/
+  - build/plugin/skills/<name>/ is identical to plugin/skills/<name>/
   - build/<name>-skill.skill contains exactly the built skill's files
   - build/koin-plugin.zip contains the built skill
   - SKILL.md frontmatter: name == folder name, description 1–1024 characters
+
+For plugin/ (the Anthropic directory submission):
+  - only Markdown, text, JSON, YAML and image files, no CLAUDE.md / AGENTS.md
+  - plugin/LICENSE is identical to LICENSE
 """
 import sys, zipfile, filecmp, re
 from pathlib import Path
 
 root = Path(sys.argv[1])
 build, shared, sources = root / "build", root / "src" / "shared", root / "src" / "skills"
-generated, plugin = root / "skills", root / "build" / "plugin"
+installed = root / "plugin"
+generated, plugin = installed / "skills", root / "build" / "plugin"
 errors = []
 
 def files(d):
@@ -58,18 +63,29 @@ for src in sorted(d for d in sources.iterdir() if (d / "SKILL.md").is_file()):
             errors.append(f"{name}: description must be 1–1024 characters (is {len(desc)})")
     copy = plugin / "skills" / name
     if files(copy) != built or any(not filecmp.cmp(out / f, copy / f, shallow=False) for f in built):
-        errors.append(f"{name}: build/plugin/skills/{name} differs from skills/{name}")
+        errors.append(f"{name}: build/plugin/skills/{name} differs from plugin/skills/{name}")
     bundle = build / f"{name}-skill.skill"
     if not bundle.exists():
         errors.append(f"{name}: bundle {bundle.name} missing")
     else:
         entries = {e for e in zipfile.ZipFile(bundle).namelist() if not e.endswith("/")}
         if entries != built:
-            errors.append(f"{name}: bundle differs from skills/ ({sorted(entries ^ built)[:5]})")
+            errors.append(f"{name}: bundle differs from plugin/skills/ ({sorted(entries ^ built)[:5]})")
     zipped = {e[len(f"skills/{name}/"):] for e in plugin_entries if e.startswith(f"skills/{name}/") and not e.endswith("/")}
     if zipped != built:
-        errors.append(f"{name}: plugin zip differs from skills/ ({sorted(zipped ^ built)[:5]})")
+        errors.append(f"{name}: plugin zip differs from plugin/skills/ ({sorted(zipped ^ built)[:5]})")
     print(f"  {name}: {len(built)} files ({len(files(src))} own + {len(shared_files)} shared)")
+
+directory_types = {".md", ".txt", ".json", ".yaml", ".yml", ".png", ".jpg", ".jpeg", ".gif", ".webp", ".ico"}
+instruction_files = {"CLAUDE.md", "CLAUDE.local.md", "AGENTS.md"}
+for f in sorted(files(installed)):
+    path = Path(f)
+    if path.name in instruction_files or f.startswith(".claude/rules/"):
+        errors.append(f"plugin/{f}: instruction files are refused by the directory, keep them outside plugin/")
+    elif path.suffix.lower() not in directory_types and path.name != "LICENSE":
+        errors.append(f"plugin/{f}: file type refused by the directory, keep it outside plugin/")
+if not filecmp.cmp(root / "LICENSE", installed / "LICENSE", shallow=False):
+    errors.append("plugin/LICENSE differs from LICENSE")
 
 if errors:
     print("\n".join("error: " + e for e in errors), file=sys.stderr)

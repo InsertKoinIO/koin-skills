@@ -4,7 +4,8 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "$0")" && pwd)"
 SRC="$ROOT/src"
 SHARED="$SRC/shared"
-SKILLS_OUT="$ROOT/skills"                # generated, committed: the plugin is the repo root
+PLUGIN_SRC="$ROOT/plugin"                # the installed plugin: marketplace source, directory submission
+SKILLS_OUT="$PLUGIN_SRC/skills"          # generated, committed
 BUILD="$ROOT/build"                      # git-ignored: evals copy, .skill bundles, plugin zip
 PLUGIN_DIR="$BUILD/plugin"
 PLUGIN_OUT="$BUILD/koin-plugin.zip"
@@ -12,18 +13,18 @@ PLUGIN_OUT="$BUILD/koin-plugin.zip"
 # --- validate sources -------------------------------------------------------
 
 [[ -d "$SHARED" ]]                             || { echo "error: src/shared/ missing" >&2; exit 1; }
-[[ -f "$ROOT/.claude-plugin/plugin.json" ]]      || { echo "error: .claude-plugin/plugin.json missing" >&2; exit 1; }
+[[ -f "$PLUGIN_SRC/.claude-plugin/plugin.json" ]] || { echo "error: plugin/.claude-plugin/plugin.json missing" >&2; exit 1; }
 [[ -f "$ROOT/.claude-plugin/marketplace.json" ]] || { echo "error: .claude-plugin/marketplace.json missing" >&2; exit 1; }
 [[ -f "$ROOT/LICENSE" ]]                       || { echo "error: LICENSE missing" >&2; exit 1; }
 [[ -f "$ROOT/README.md" ]]                     || { echo "error: README.md missing" >&2; exit 1; }
 
 # basic plugin.json sanity check
-python3 -c "import json,sys; m=json.load(open('$ROOT/.claude-plugin/plugin.json')); [sys.exit(f'plugin.json missing field: {f}') for f in ('name','version','description','license','repository') if f not in m]"
+python3 -c "import json,sys; m=json.load(open('$PLUGIN_SRC/.claude-plugin/plugin.json')); [sys.exit(f'plugin.json missing field: {f}') for f in ('name','version','description','license','repository') if f not in m]"
 
 # marketplace.json sanity + consistency with plugin.json
 python3 -c "
-import json, sys
-plug = json.load(open('$ROOT/.claude-plugin/plugin.json'))
+import json, sys, os
+plug = json.load(open('$PLUGIN_SRC/.claude-plugin/plugin.json'))
 mkt  = json.load(open('$ROOT/.claude-plugin/marketplace.json'))
 for f in ('name', 'owner', 'plugins'):
     if f not in mkt: sys.exit(f'marketplace.json missing field: {f}')
@@ -35,17 +36,20 @@ if plug['name'] not in names:
 for p in mkt['plugins']:
     if 'source' not in p:
         sys.exit(f\"marketplace.json: plugin {p.get('name')!r} missing 'source'\")
+    if p['name'] == plug['name'] and os.path.realpath(os.path.join('$ROOT', p['source'])) != os.path.realpath('$PLUGIN_SRC'):
+        sys.exit(f\"marketplace.json: plugin {p['name']!r} source must be ./plugin (is {p['source']!r})\")
 "
 
 # --- source duplication check ----------------------------------------------
 
 python3 "$ROOT/scripts/check_duplication.py" "$ROOT"
 
-# --- assemble complete skills in skills/ ------------------------------------
+# --- assemble complete skills in plugin/skills/ -----------------------------
 # Sources stay duplication-free: src/skills/<name>/ holds only the skill's own
-# files, src/shared/ the shared references. skills/ gets complete,
-# self-contained skills (own files + shared references), committed so the repo
-# root installs as is.
+# files, src/shared/ the shared references. plugin/skills/ gets complete,
+# self-contained skills (own files + shared references), committed so plugin/
+# installs as is. Repo tooling stays outside plugin/: the directory refuses
+# scripts and CLAUDE.md / AGENTS.md from unverified organizations.
 
 rm -rf "$SKILLS_OUT" "$BUILD"
 mkdir -p "$SKILLS_OUT"
@@ -65,12 +69,13 @@ for dir in "$SRC"/skills/*/; do
   done
 done
 [[ ${#SKILLS[@]} -gt 0 ]] || { echo "error: no src/skills/*/SKILL.md found" >&2; exit 1; }
-echo "assembled in skills/: ${SKILLS[*]}"
+echo "assembled in plugin/skills/: ${SKILLS[*]}"
+cp "$ROOT/LICENSE" "$PLUGIN_SRC/LICENSE"
 
 # --- copy the plugin to build/plugin (evals write their suite into it) ------
 
 mkdir -p "$PLUGIN_DIR/.claude-plugin"
-cp "$ROOT/.claude-plugin/plugin.json" "$ROOT/.claude-plugin/icon.png" "$PLUGIN_DIR/.claude-plugin/"
+cp "$PLUGIN_SRC/.claude-plugin/plugin.json" "$PLUGIN_SRC/.claude-plugin/icon.png" "$PLUGIN_DIR/.claude-plugin/"
 cp -R "$SKILLS_OUT" "$PLUGIN_DIR/skills"
 cp "$ROOT/README.md" "$ROOT/LICENSE" "$ROOT/CHANGELOG.md" "$PLUGIN_DIR/"
 

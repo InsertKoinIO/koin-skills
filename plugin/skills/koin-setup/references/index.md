@@ -51,7 +51,7 @@ The one lookup order for every Koin skill:
 
 | Topic | Official doc |
 |---|---|
-| Properties (`getProperty`, `@Property`, file / environment properties) | https://insert-koin.io/docs/reference/koin-core/starting-koin/ |
+| Properties (`getProperty`, `@Property`) | https://insert-koin.io/docs/reference/koin-core/starting-koin/ |
 | Loading / unloading modules at runtime (`loadKoinModules`) | https://insert-koin.io/docs/reference/koin-core/starting-koin/ |
 | Lazy modules, background module loading | https://insert-koin.io/docs/reference/koin-core/lazy-modules/ |
 | Definition options (`createdAtStart`, multiple `binds`…) | https://insert-koin.io/docs/reference/koin-core/definitions/ |

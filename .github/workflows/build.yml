@@ -11,11 +11,11 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: ./build.sh
-      # skills/ is generated from src/ and committed: it must match a fresh build
-      - name: skills/ is up to date
+      # plugin/skills/ and plugin/LICENSE are generated and committed: they must match a fresh build
+      - name: plugin/ is up to date
         run: |
-          if [[ -n "$(git status --porcelain -- skills)" ]]; then
-            echo "::error::skills/ differs from ./build.sh output — edit src/, run ./build.sh, commit skills/"
-            git status --short -- skills
+          if [[ -n "$(git status --porcelain -- plugin)" ]]; then
+            echo "::error::plugin/ differs from ./build.sh output — edit src/, run ./build.sh, commit plugin/"
+            git status --short -- plugin
             exit 1
           fi

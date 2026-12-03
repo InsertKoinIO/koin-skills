@@ -5,12 +5,16 @@ This project follows [Semantic Versioning](https://semver.org/).
 
 ## [2.0.3] - 2026-12-03
 
-Patch release: Kodein optional dependencies and several interface bindings now map to code that compiles.
+Patch release: Kodein optional dependencies and several interface bindings map to code that compiles, and the plugin moves to `plugin/` so the Anthropic plugin directory accepts it.
 Update: `/plugin marketplace update koin-skills`.
 
 ### Fixed
 - `di-migration` (Kodein): `by instanceOrNull()` → a nullable constructor parameter by default; at an Android / framework entry point, `by getKoin().injectOrNull()`, or `scope.getOrNull()` in a component with its own scope. The unprefixed `by injectOrNull()` didn't compile there. An optional dependency Kodein still owns is bridged first: nothing checks a `T?` at compile time
 - Several interfaces (Compiler Plugin DSL): `single<Impl>() binds arrayOf(A::class, B::class)`. The chained `bind A::class bind B::class`, shown until now in the cheat sheet and the DSL migration guide, doesn't compile: after the first `bind` the definition is typed as `A`. List only types the class implements: `binds` doesn't type-check them
+
+### Changed
+- Plugin folder: the plugin now lives in `plugin/` (marketplace source `./plugin`), and the build tooling stays at the repo root. Marketplace installs and `npx skills add` work as before. From a clone, use `claude --plugin-dir koin-skills/plugin` and copy skills from `koin-skills/plugin/skills/`
+- Startup values (`entry-points.md`): `androidContext`, or `koin.declare` + `@Provided`. The properties row and the `BuildConfig` sample are gone, and a Dagger `@BindsInstance` argument maps to one of these two
 
 ## [2.0.2] - 2026-11-05
 
