@@ -22,7 +22,7 @@ Gradle and versions: `references/gradle.md`. Policy (style choice, DSL forms, co
 | `Scope.create(::T)`                                                                                 | `org.koin.plugin.module.dsl.create`          | Explicit factory-function reference (alternative to `single<T>()`) |
 | `module { }` (builder lambda)                                                                       | `org.koin.dsl.module`                        | Module declaration block                                       |
 | `startKoin { modules(...) }`                                                                        | `org.koin.core.context.startKoin`            | **Classic startKoin — use this for Compiler Plugin DSL output.** The reified `startKoin<App>()` from `org.koin.plugin.module.dsl` is for `@KoinApplication` (annotations path) only. |
-| `bind I::class` (infix), `.bind<T>()` on `KoinDefinition<*>`                                        | `org.koin.dsl.bind`                          | Interface binding — infix by default                           |
+| `bind I::class` (infix), `binds arrayOf(A::class, B::class)` (infix), `.bind<T>()` (one interface) | `org.koin.dsl.bind`, `org.koin.dsl.binds` | Interface binding — infix by default; `binds` for several interfaces |
 | `.withOptions { ... }`                                                                              | `org.koin.core.module.dsl.withOptions`       | Combine binding with other options                             |
 | `bind<T>()` inside `withOptions { }`                                                                | `org.koin.core.module.dsl.bind`              | The `BeanDefinition` form                                      |
 | `singleOf(::T)`, `factoryOf(::T)`, `viewModelOf(::T)`                                               | `org.koin.core.module.dsl.*`                 | **Constructor DSL — supported, not for new code. Prefer `single<T>()`**  |
@@ -83,7 +83,7 @@ val appModule = module {
     single<RepositoryImpl>() bind Repository::class
 
     // Multiple interfaces
-    single<RepositoryImpl>() bind Repository::class bind Persistable::class
+    single<RepositoryImpl>() binds arrayOf(Repository::class, Persistable::class)
 
     // Combined with other options
     single<RepositoryImpl>().withOptions {
@@ -94,6 +94,12 @@ val appModule = module {
 ```
 
 `.bind<Repository>()` is equivalent — keep it where the project already uses it.
+
+For several interfaces use `binds arrayOf(...)`, listing only types the class
+implements: nothing checks them, and a wrong one fails at runtime with a
+`ClassCastException`. A chain (`bind A::class bind B::class` or
+`.bind<A>().bind<B>()`) does **not** compile: after the first `bind` the definition
+is typed as `A`, and the second `bind` only accepts a supertype of `A`.
 
 ## Qualifiers
 

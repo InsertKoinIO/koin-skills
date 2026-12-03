@@ -314,14 +314,14 @@ val repoModule = module {
 ```kotlin
 // BEFORE: Old DSL
 val module = module {
-    single { ServiceImpl(get()) } bind ServiceA::class bind ServiceB::class
+    single { ServiceImpl(get()) } binds arrayOf(ServiceA::class, ServiceB::class)
 }
 ```
 
 ```kotlin
 // AFTER: Compiler Plugin DSL
 val module = module {
-    single<ServiceImpl>() bind ServiceA::class bind ServiceB::class
+    single<ServiceImpl>() binds arrayOf(ServiceA::class, ServiceB::class)
 }
 ```
 
@@ -484,7 +484,7 @@ the user's request (`references/rules.md` §1), step by step (`rules.md` §10).
 
   | Annotations | Compiler Plugin DSL |
   |---|---|
-  | `@Singleton` / `@Factory` / `@KoinViewModel` class | `single<T>()` / `factory<T>()` / `viewModel<T>()` + `bind I::class` for each interface it was auto-bound to |
+  | `@Singleton` / `@Factory` / `@KoinViewModel` class | `single<T>()` / `factory<T>()` / `viewModel<T>()` + `bind I::class` for the interface it was auto-bound to, `binds arrayOf(A::class, B::class)` for several |
   | `@KoinWorker` class | `worker<T>()` |
   | `@Scope(S::class)` + `@Scoped` class | `scope<S> { scoped<T>() }` |
   | `@Module` function | Top-level function builder + `single { create(::fn) }`, its qualifier kept on the function |

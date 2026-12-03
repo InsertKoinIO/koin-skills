@@ -48,8 +48,10 @@ Within either style:
 - **Auto-bind (Annotations)** — a `@Singleton` / `@Factory` class is bound
   automatically to every interface / abstract class it implements: no
   `binds = [...]` unless exposing a subset.
-- **Interface binding (Compiler Plugin DSL)** — infix `single<Impl>() bind I::class`
-  by default. Keep `.bind<I>()` where the project already uses it; use
+- **Interface binding (Compiler Plugin DSL)** — one interface: infix
+  `single<Impl>() bind I::class`; several: `binds arrayOf(A::class, B::class)`,
+  never a chain of `bind` (`references/koin-compiler-plugin-dsl.md`). Keep
+  `.bind<I>()` where the project already uses it; use
   `withOptions { bind<I>() }` only to combine the binding with other options
   (`createdAtStart()`…).
 - **Qualifiers** — distinct types first (`references/principles.md` rule 10);
