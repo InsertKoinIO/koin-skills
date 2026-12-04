@@ -3,6 +3,18 @@
 All notable changes to the **koin** plugin (successor of `koin-migration`) are documented in this file.
 This project follows [Semantic Versioning](https://semver.org/).
 
+## [2.0.4] - 2026-12-04
+
+Patch release: Kodein set bindings and `multiton` are found by the inventory and flagged in the plan, instead of mapped to a workaround nobody asked for.
+Update: `/plugin marketplace update koin-skills`.
+
+### Fixed
+- `di-migration` (Kodein): the set binding API is `bindSet<T>`, `inBindSet<T>`, `bindArgSet<A, T>` (and the legacy `inSet()`, `addInBindSet`), not `bindings.set { add(...) }`, so the inventory now finds them. Each element becomes its own definition bound to `T` and consumers inject `List<T>`, as for every other source — not a `single<List<T>>` / `single<Map<P, T>>`, whose erased key competes with the Compiler Plugin's `List<T>` resolution
+- `di-migration` (Kodein): `multiton` maps to a cache class that builds the instances (a plain one is a warning: consumers change). With a reference maker (`softReference`, `weakReference`, `threadLocal`) and for `bindArgSet`, it is a blocker: the user picks an option
+
+### Changed
+- `di-migration`: the per-source references can mark a row as a **Warning** or a **Blocker**. The plan (Step 2) names each one with its file; a blocked binding isn't migrated until the user chooses, and stays in the old container behind the bridge. A Blocker keeps a module out of the first targets, and Step 8 checks that none is left
+
 ## [2.0.3] - 2026-12-04
 
 Patch release: Kodein optional dependencies and several interface bindings map to code that compiles, and the plugin moves to `plugin/` so the Anthropic plugin directory accepts it.
