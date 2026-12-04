@@ -206,7 +206,8 @@ fun AppNavigation() {
 
 - `navigation<Route> { }` also works inside a scope (`activityScope { }`) to reach
   scoped dependencies.
-- From an Android `Activity`: `val entryProvider by entryProvider()`.
+- From an Android `Activity`: `val entryProvider by entryProvider<Any>()`
+  (your route type instead of `Any` when `NavDisplay` is typed).
 - The API is marked `@KoinExperimentalAPI` — opt in where it's used.
 - **DSL only for now** — Annotations / Compiler Plugin support will come in a
   later release. In an Annotations project, keep the navigation entries in a

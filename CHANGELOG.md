@@ -3,6 +3,14 @@
 All notable changes to the **koin** plugin (successor of `koin-migration`) are documented in this file.
 This project follows [Semantic Versioning](https://semver.org/).
 
+## [2.0.4] - 2026-12-04
+
+Patch release: the Navigation 3 Activity delegate passes its route type, so the generated code compiles.
+Update: `/plugin marketplace update koin-skills`.
+
+### Fixed
+- Navigation 3 (`entry-points.md`): from an Android `Activity`, `by entryProvider<Any>()` — or the route type when `NavDisplay` is typed. `by entryProvider()` doesn't compile: nothing gives the delegate its type argument
+
 ## [2.0.3] - 2026-12-04
 
 Patch release: Kodein optional dependencies and several interface bindings map to code that compiles, and the plugin moves to `plugin/` so the Anthropic plugin directory accepts it.
