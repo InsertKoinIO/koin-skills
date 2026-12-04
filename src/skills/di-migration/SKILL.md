@@ -96,7 +96,7 @@ for confirmation before any code:
 
 1. **Leaf modules with zero dependants** (nothing will break upstream)
 2. **Few bindings** (≤5) — small blast radius, quick win
-3. **Simple binding types only** — no custom scopes, assisted inject, multibindings, Workers
+3. **Simple binding types only** — no custom scopes, assisted inject, multibindings, Workers, no Blocker row of the per-source reference
 4. **Feature modules, not `core` / `common`** — limited call-site reach
 5. **Self-contained call sites** — only used inside their own Gradle module
 
@@ -201,7 +201,9 @@ co-located in the consumer module — per source, with startup ordering:
 
 Scan for every DI-related file: modules, components, entry points, qualifiers,
 scopes, workers. Classify each binding (singleton, factory, scoped, assisted,
-multibinding, viewModel). Flag anything needing manual attention (custom scopes,
+multibinding, viewModel). Search for every construct in the source column of the
+per-source reference, its Warning and Blocker rows included, and list those
+bindings apart. Flag anything needing manual attention (custom scopes,
 reflection-based injection). Count total bindings.
 
 Present as a table (`# | Source File | Binding Type | Scope | Notes`) before proceeding.
@@ -214,7 +216,12 @@ Produce:
 - Mapping table: source construct → target (from reference file)
 - **Ranked migration candidates** (see "Where to start" above) — top 1–3, ask
   user to confirm first target
-- Risk flags: anything that can't be 1:1 translated
+- Risk flags: anything that can't be 1:1 translated. Name each Warning and
+  Blocker row of the per-source reference that the inventory found, with its
+  file. A Warning changes signatures or types: list what changes. A Blocker has
+  no Koin form that keeps the behavior: the user picks one of the reference's
+  options, and the binding is not migrated until then — it stays in the old
+  container behind the bridge
 - Steps that can't be split: when the old container **constructs Activities or
   Receivers** (per-source reference), they move with the bindings they use, or
   stay behind "The other direction" in `references/bridging.md`. Say which
@@ -292,6 +299,7 @@ When the last module has been migrated and validated:
 - [ ] No references to old DI generated classes (`Dagger*Component`, `*_Factory`, `*_MembersInjector`)
 - [ ] No imports from old DI packages
 - [ ] Every bridge call (`dagger<T>()` / `toothpick<T>()` / `kodein<T>()` / `@Component` delegation) removed, with `MetroBridgeModule` and the Metro graph holder
+- [ ] Every Blocker resolved: an option chosen and migrated, none left behind a bridge
 - [ ] Compile-time graph check on
 - [ ] Old DI deps removed from `build.gradle.kts`; KSP/kapt plugins removed if no longer needed
 - [ ] ViewModel injection works in Activities, Fragments, Composables
@@ -314,7 +322,9 @@ Read the relevant reference section:
 - **Assisted Inject** → `@InjectedParam` + `parametersOf()`; an assisted
   ViewModel call site with a `key` keeps it (Compose in `references/entry-points.md`)
 - **Multibindings (Set/Map)** → each element its own definition bound to `T`,
-  consumers inject `List<T>` — "Multibindings" in `references/dagger-to-koin.md`
+  consumers inject `List<T>` — "Multibindings" in `references/dagger-to-koin.md`.
+  Kodein set bindings and `multiton`: "Set Bindings and Multiton" in
+  `references/kodein-to-koin.md`
 - **Custom Scopes, subcomponents, child graphs** → `references/scopes.md` —
   a child graph with its own lifetime maps to a scope, not a factory: the
   archetype when it follows an Activity, Fragment or ViewModel, otherwise a

@@ -7,11 +7,12 @@
 2. [Concept Mapping](#concept-mapping)
 3. [Gradle Setup](#gradle-setup)
 4. [Module / DI Container](#module-container)
-5. [Qualifiers / Tags](#qualifiers)
-6. [Constructor Parameters](#constructor-parameters)
-7. [Retrieval / Injection Sites](#retrieval)
-8. [KMP Considerations](#kmp)
-9. [Testing](#testing)
+5. [Set Bindings and Multiton](#set-bindings-and-multiton)
+6. [Qualifiers / Tags](#qualifiers)
+7. [Constructor Parameters](#constructor-parameters)
+8. [Retrieval / Injection Sites](#retrieval)
+9. [KMP Considerations](#kmp)
+10. [Testing](#testing)
 
 ---
 
@@ -54,8 +55,8 @@ map, and the `module { }` shape Kodein users come from. Definition forms:
 | `bind<T>(tag = "x")` | `@Named("x")` on the class + `single<T>()` (reified) — always `@Named` for Kodein migrations |
 | `instance()` / `by instance()` | `get()` / `by inject()` |
 | `factory<P, T>()` / `bindFactory<P, T> { }` (one runtime arg) | `@InjectedParam` on the param + `factory<T>()` — retrieve with `get { parametersOf(p) }` (destructuring lambda only for classes you can't annotate, `references/koin-compiler-plugin-dsl.md`) |
-| `multiton<P, T>()` (cached factory) | No direct equivalent — a `single<Map<P, T>>` cache, or `single<T>` per known key |
-| `bindings.set { add(...) }` (set bindings) | Manual `List<T>` collected inside a `single<List<T>>` |
+| `bindSet<T>` / `inBindSet<T>` / `bindArgSet<A, T>` (set bindings) | "Set Bindings and Multiton" below — equivalent, warning or blocker per row |
+| `multiton` / `bindMultiton<A, T>` (one instance per argument) | "Set Bindings and Multiton" below — warning or blocker |
 | `subDI(parentDI) { ... }` | Child module included by the app module (`includes(child)`); a Koin scope if the child DI had its own lifetime (`references/scopes.md`) |
 | `DIAware` interface on a class | Constructor injection (see Retrieval below) |
 | `androidXModule(app)` | `androidContext(this@App)` in `startKoin { }` |
@@ -97,6 +98,72 @@ that `includes(...)` them — "App entry point" in `references/koin-compiler-plu
 
 ---
 
+## Set Bindings and Multiton
+
+Same model as every other source: each element is its own definition bound to
+`T`, consumers inject `List<T>` — "Multibindings" in `references/dagger-to-koin.md`.
+A row is an **Equivalent**, a **Warning** (the code compiles, but consumer
+signatures or element types change: list it in the plan, Step 2) or a
+**Blocker** (no Koin form keeps the behavior: the user picks an option, and the
+binding stays in Kodein behind the bridge, `references/bridging.md`, until then).
+
+| Kodein | Koin | Status |
+|---|---|---|
+| `bindSet<T> { add { singleton { X() } } }`, `addSingleton` / `addProvider` / `addInstance`; `inBindSet<T>` from another module; legacy `bind<T>().inSet() with …`, `addInBindSet`, `bind() from setBinding<T>()` | One definition per element, bound to `T`, each with a distinct `@Named`: `single<X>() bind T::class` (`provider` → `factory`). Consumers inject `List<T>` | Equivalent |
+| `bindSingleton(tag = "x")` / `bindProvider(tag = "x")` inside a set | Same, `@Named("x")` on the element. It is in `List<T>` and can also be retrieved alone | Equivalent |
+| Consumer `Set<T>` (`by instance()`) | A `List<T>` constructor parameter, `.toSet()` where set semantics matter. The order isn't Kodein's | **Warning**: consumer signatures change |
+| Map: `bindSet<Pair<K, V>>` + `.toMap()` | `Pair` is erased: no `Pair` or `Map` definition. The element carries its key (`interface ConfigEntry { val key: String }`, or a wrapper `class XEntry(val key: K, val value: V)` for a third-party `V`); consumers inject `List<ConfigEntry>` and call `associateBy { it.key }` | **Warning**: element types change |
+| `bindArgSet<A, T>` (elements taking an argument, `instance(arg = …)`) | None: `getAll<T>()` takes no parameters. Options: (1) the argument moves from the constructor to a method (`fun handle(q: Query)`) — back to a plain set; (2) an aggregator class that takes the elements' dependencies and builds each element with the argument | **Blocker**: the user decides |
+| `multiton { a: A -> T(a) }` / `bindMultiton<A, T>` | A cache class (below): one instance per argument, kept for good. Other options: a custom scope per key (`getOrCreateScope<ConnScope>("conn-$key")`, closable, so the lifetime changes — `references/scopes.md`), or `single<T>` + `@Named` per key when the keys are known at build time | **Warning**: consumers go from `factory(key)` to `pool.get(key)` |
+| `multiton` with `ref = softReference` / `weakReference` / `threadLocal` | None | **Blocker**: the user decides |
+
+**Set → `List`**
+
+```kotlin
+// BEFORE: Kodein
+val pluginModule = DI.Module("plugins") {
+    bindSet<Plugin>()
+    inBindSet<Plugin> {
+        add { singleton { PluginA() } }
+        add { provider { PluginB(instance()) } }
+    }
+}
+class PluginRegistry(di: DI) { val plugins: Set<Plugin> by di.instance() }
+```
+
+```kotlin
+// AFTER: Koin (Compiler Plugin DSL)
+@Named("pluginA") class PluginA : Plugin
+@Named("pluginB") class PluginB(private val http: HttpClient) : Plugin
+
+class PluginRegistry(val plugins: List<Plugin>)          // was Set<Plugin>
+
+val pluginModule = module {
+    single<PluginA>() bind Plugin::class
+    factory<PluginB>() bind Plugin::class
+    single<PluginRegistry>()
+}
+```
+
+**Multiton → cache class.** The cache builds the instances itself: it takes
+their dependencies as constructor parameters, and the element has no Koin
+definition.
+
+```kotlin
+class ConnectionPool(private val http: HttpClient) {
+    private val cache = ConcurrentHashMap<String, Connection>()
+    fun get(url: String): Connection = cache.computeIfAbsent(url) { Connection(it, http) }
+}
+
+val dataModule = module { single<ConnectionPool>() }
+```
+
+`computeIfAbsent` is atomic, like Kodein's default `sync = true`. In
+`commonMain` (KMP), guard a `mutableMapOf` with an `atomicfu`
+`SynchronizedObject`; with `sync = false`, a plain `HashMap` is enough.
+
+---
+
 ## Qualifiers
 
 **Kodein** uses `tag` to disambiguate:
@@ -116,7 +183,7 @@ val auth: HttpClient by instance(tag = "auth")
 
 ## Constructor Parameters
 
-**Kodein** uses `factory<P, T>` for one runtime arg, `multiton` for caching:
+**Kodein** uses `factory<P, T>` for one runtime arg (`multiton` caches per argument: "Set Bindings and Multiton"):
 
 ```kotlin
 bind<Connection>() with factory { url: String -> Connection(url) }

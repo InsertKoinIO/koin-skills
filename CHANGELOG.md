@@ -5,11 +5,22 @@ This project follows [Semantic Versioning](https://semver.org/).
 
 ## [2.0.4] - 2026-12-04
 
-Patch release: the Navigation 3 Activity delegate passes its route type, so the generated code compiles.
+Patch release: the plugin fits the Anthropic directory's 500 KiB cap, migrated lifetimes follow each source framework, Kodein set bindings and `multiton` are flagged in the plan, and the Navigation 3 Activity delegate compiles.
 Update: `/plugin marketplace update koin-skills`.
 
 ### Fixed
 - Navigation 3 (`entry-points.md`): from an Android `Activity`, `by entryProvider<Any>()` — or the route type when `NavDisplay` is typed. `by entryProvider()` doesn't compile: nothing gives the delegate its type argument
+- `di-migration` (Kodein): the set binding API is `bindSet<T>`, `inBindSet<T>`, `bindArgSet<A, T>` (and the legacy `inSet()`, `addInBindSet`), not `bindings.set { add(...) }`, so the inventory now finds them. Each element becomes its own definition bound to `T` and consumers inject `List<T>`, as for every other source — not a `single<List<T>>` / `single<Map<P, T>>`, whose erased key competes with the Compiler Plugin's `List<T>` resolution
+- `di-migration` (Kodein): `multiton` maps to a cache class that builds the instances (a plain one is a warning: consumers change). With a reference maker (`softReference`, `weakReference`, `threadLocal`) and for `bindArgSet`, it is a blocker: the user picks an option
+- `di-migration` (Hilt): `@InstallIn(ViewModelComponent::class)` holds the ViewModels' dependencies, not the ViewModel: unscoped bindings → `@Factory`, `@ViewModelScoped` → `@ViewModelScope`, and `@HiltViewModel` → `@KoinViewModel`. An unscoped binding in a component other than `SingletonComponent` → `@Factory`: only a scope annotation maps to a Koin scope
+- `di-migration` (Toothpick): `bind(X).to(Y)` creates a new instance per injection → `@Factory`; `.singleton()` → `@Singleton`
+- `di-migration` (Dagger, Hilt, Toothpick): `@Inject` fields and assisted classes → `by inject()` at an entry point, constructor injection in a normal class; `get { parametersOf(…) }` in a normal class is a service locator, asked first
+- `di-migration` (KSP, DSL): no root module without `@Configuration` and no `single(named("x"))` left in the AFTER examples
+
+### Changed
+- `di-migration`: the per-source references can mark a row as a **Warning** or a **Blocker**. The plan (Step 2) names each one with its file; a blocked binding isn't migrated until the user chooses, and stays in the old container behind the bridge. A Blocker keeps a module out of the first targets, and Step 8 checks that none is left
+- Plugin size: `plugin/` goes from 562 KiB to 459 KiB of text, under the Anthropic directory's 500 KiB cap. The migration guides and the shared references point to the file that owns a topic instead of restating it, Markdown tables are compacted, and the `plugin/LICENSE` copy is dropped (`plugin.json` still declares Apache-2.0). `./build.sh` fails above 500 KiB
+- Startup values (`entry-points.md`) no longer read `BuildConfig`, and the version lookup (`rules.md`) no longer shows a download command
 
 ## [2.0.3] - 2026-12-04
 
