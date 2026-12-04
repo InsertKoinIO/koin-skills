@@ -3,13 +3,13 @@
 All notable changes to the **koin** plugin (successor of `koin-migration`) are documented in this file.
 This project follows [Semantic Versioning](https://semver.org/).
 
-## [2.0.3] - 2026-12-03
+## [2.0.3] - 2026-12-04
 
 Patch release: Kodein optional dependencies and several interface bindings map to code that compiles, and the plugin moves to `plugin/` so the Anthropic plugin directory accepts it.
 Update: `/plugin marketplace update koin-skills`.
 
 ### Fixed
-- `di-migration` (Kodein): `by instanceOrNull()` → a nullable constructor parameter by default; at an Android / framework entry point, `by getKoin().injectOrNull()`, or `scope.getOrNull()` in a component with its own scope. The unprefixed `by injectOrNull()` didn't compile there. An optional dependency Kodein still owns is bridged first: nothing checks a `T?` at compile time
+- `di-migration` (Kodein): `by instanceOrNull()` → a nullable constructor parameter by default; at an Android / framework entry point, `by lazy { getKoin().getOrNull() }`, or `scope.getOrNull()` in a component with its own scope. The unprefixed `by injectOrNull()` didn't compile there. An optional dependency Kodein still owns is bridged first, only where Kodein binds it: nothing checks a `T?` at compile time
 - Several interfaces (Compiler Plugin DSL): `single<Impl>() binds arrayOf(A::class, B::class)`. The chained `bind A::class bind B::class`, shown until now in the cheat sheet and the DSL migration guide, doesn't compile: after the first `bind` the definition is typed as `A`. List only types the class implements: `binds` doesn't type-check them
 
 ### Changed

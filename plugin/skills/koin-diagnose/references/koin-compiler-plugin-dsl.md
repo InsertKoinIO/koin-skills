@@ -70,7 +70,7 @@ val appModule = module {
 fun buildRetrofit(client: OkHttpClient): Retrofit =
     Retrofit.Builder()
         .client(client)
-        .baseUrl(BuildConfig.BASE_URL)
+        .baseUrl("https://api.example.com/")
         .build()
 ```
 

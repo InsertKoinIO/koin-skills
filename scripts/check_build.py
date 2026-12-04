@@ -77,10 +77,10 @@ for src in sorted(d for d in sources.iterdir() if (d / "SKILL.md").is_file()):
     print(f"  {name}: {len(built)} files ({len(files(src))} own + {len(shared_files)} shared)")
 
 directory_types = {".md", ".txt", ".json", ".yaml", ".yml", ".png", ".jpg", ".jpeg", ".gif", ".webp", ".ico"}
-instruction_files = {"CLAUDE.md", "CLAUDE.local.md", "AGENTS.md"}
+instruction_files = {"claude.md", "claude.local.md", "agents.md"}
 for f in sorted(files(installed)):
     path = Path(f)
-    if path.name in instruction_files or f.startswith(".claude/rules/"):
+    if path.name.lower() in instruction_files or f.lower().startswith(".claude/rules/"):
         errors.append(f"plugin/{f}: instruction files are refused by the directory, keep them outside plugin/")
     elif path.suffix.lower() not in directory_types and path.name != "LICENSE":
         errors.append(f"plugin/{f}: file type refused by the directory, keep it outside plugin/")

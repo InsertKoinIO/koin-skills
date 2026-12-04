@@ -28,14 +28,14 @@ npx skills add InsertKoinIO/koin-skills
 - Three DSL forms: **Compiler Plugin DSL** `single<T>()` / `single { create(::buildT) }` (recommended), **Constructor DSL** `singleOf(::T)`, **Classic DSL** `single { T(get()) }` (custom expressions).
 - The **Koin Compiler Plugin** (`id("io.insert-koin.compiler.plugin")`) checks the whole graph at build time, in both styles and every DSL form. It replaces `checkModules()` / `verify()` tests.
 - **Koin KSP is deprecated**: never `koin-ksp-compiler`, never `org.koin.ksp.generated.*`, never pin `koin-annotations:2.x`. Let `koin-bom` resolve versions.
-- Default versions: Koin 4.2.2, Koin Compiler Plugin 1.2.1, Kotlin 2.3.20 or later. Check the latest on Maven Central before writing Gradle.
+- Minimum versions: Koin 4.2.2, Koin Compiler Plugin 1.2.3, Kotlin 2.3.20. Check the latest on Maven Central before writing Gradle.
 - Runtime behavior (graph behavior, scopes, memory, performance) is not checked by the compiler: use the Kotzilla MCP.
 
 ## Rules and references
 
-- [Koin rules](https://github.com/InsertKoinIO/koin-skills/blob/main/src/shared/rules.md): style choice, no KSP, versions, configuration, modules, compile-time verification
-- [Compiler Plugin DSL reference](https://github.com/InsertKoinIO/koin-skills/blob/main/src/shared/koin-compiler-plugin-dsl.md): imports and syntax for DSL output
-- [Koin Annotations reference](https://github.com/InsertKoinIO/koin-skills/blob/main/src/shared/koin-annotations.md): imports and syntax for Annotations output
+- [Koin rules](https://github.com/InsertKoinIO/koin-skills/blob/main/plugin/skills/koin/references/rules.md): style choice, no KSP, versions, configuration, modules, compile-time verification
+- [Compiler Plugin DSL reference](https://github.com/InsertKoinIO/koin-skills/blob/main/plugin/skills/koin/references/koin-compiler-plugin-dsl.md): imports and syntax for DSL output
+- [Koin Annotations reference](https://github.com/InsertKoinIO/koin-skills/blob/main/plugin/skills/koin/references/koin-annotations.md): imports and syntax for Annotations output
 
 ## Related
 

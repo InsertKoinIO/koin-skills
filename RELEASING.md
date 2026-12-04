@@ -34,10 +34,10 @@ from `src/`. A release is a version bump on `main` + a tag + a GitHub Release.
 
 ## After release
 
-- [ ] Anthropic directory: the listing tracks `main` (plugin path = `plugin`) — run "Check for new commits" (or wait for the schedule / push webhook) and publish the new version
+- [ ] Anthropic directory: the `koin` listing tracks `main` (plugin path = `plugin`) — run "Check for new commits" (or wait for the schedule / push webhook) and publish the new version. No such listing yet → the submission step below
 - [ ] Re-test install from the published directory entry
 - [ ] Announce in Koin channels (Slack, Twitter/X, release notes mailing) — optional for PATCH
-- [ ] First-time directory submission: https://claude.com/docs/plugins/submit — repository `InsertKoinIO/koin-skills`, tracked branch `main`, plugin path = `plugin` (repository and path can't be changed later). Not the root: it holds `build.sh`, `scripts/*.py`, `AGENTS.md` and `.claude/CLAUDE.md`, which the directory refuses from unverified organizations
+- [ ] First-time directory submission: https://claude.com/docs/plugins/submit — repository `InsertKoinIO/koin-skills`, tracked branch `main`, plugin path = `plugin` (repository and path can't be changed later). Not the root: it holds `build.sh`, `scripts/*.py`, `AGENTS.md` and `.claude/CLAUDE.md`, which the directory refuses from unverified organizations. The older `koin-migration` listing points at the repo root, where no plugin is left since 2.0.3: retire it once `koin` is published
 
 ## Rolling back
 

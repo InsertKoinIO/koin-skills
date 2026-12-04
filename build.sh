@@ -17,6 +17,9 @@ PLUGIN_OUT="$BUILD/koin-plugin.zip"
 [[ -f "$ROOT/.claude-plugin/marketplace.json" ]] || { echo "error: .claude-plugin/marketplace.json missing" >&2; exit 1; }
 [[ -f "$ROOT/LICENSE" ]]                       || { echo "error: LICENSE missing" >&2; exit 1; }
 [[ -f "$ROOT/README.md" ]]                     || { echo "error: README.md missing" >&2; exit 1; }
+# a root skills/ or plugin.json would take over --plugin-dir and npx skills add
+[[ ! -e "$ROOT/skills" ]]                      || { echo "error: skills/ at the repo root: the plugin lives in plugin/, edit src/" >&2; exit 1; }
+[[ ! -e "$ROOT/.claude-plugin/plugin.json" ]]  || { echo "error: .claude-plugin/plugin.json at the repo root: the manifest is plugin/.claude-plugin/plugin.json" >&2; exit 1; }
 
 # basic plugin.json sanity check
 python3 -c "import json,sys; m=json.load(open('$PLUGIN_SRC/.claude-plugin/plugin.json')); [sys.exit(f'plugin.json missing field: {f}') for f in ('name','version','description','license','repository') if f not in m]"

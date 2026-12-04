@@ -38,7 +38,7 @@ Plugin manifests:
 
 Content shared by every skill lives under **`src/shared/`** — one owner file per
 topic (`src/shared/index.md` lists them): `rules.md`, `principles.md`, `gradle.md`,
-`entry-points.md`, `scopes.md`, `testing.md`, `koin-annotations.md`,
+`entry-points.md`, `bridging.md`, `scopes.md`, `testing.md`, `koin-annotations.md`,
 `koin-compiler-plugin-dsl.md`, `kotzilla.md`.
 
 **No duplication:** a SKILL.md holds its workflow and the decisions only that

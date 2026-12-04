@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Source duplication check: the same paragraph must not be written twice.
 
-Scans src/shared/*.md and src/skills/**/*.md (sources only — never skills/ or build/). A paragraph
+Scans src/shared/*.md and src/skills/**/*.md (sources only — never plugin/skills/ or build/). A paragraph
 of 120+ characters that appears in two places is an error: write it once in its
 owner file and point to it. One-line pointers to an owner file are allowed.
 """
