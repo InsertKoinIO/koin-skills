@@ -8,12 +8,10 @@
 3. [Gradle Changes](#gradle-changes)
 4. [Component → Module Conversion](#component-to-module)
 5. [Subcomponents → Scopes](#subcomponents-to-scopes)
-6. [Injection Patterns](#injection-patterns)
-7. [Qualifiers](#qualifiers)
-8. [Multibindings](#multibindings)
-9. [Component Dependencies](#component-dependencies)
-10. [Custom Scopes](#custom-scopes)
-11. [Lazy and Provider](#lazy-and-provider)
+6. [Qualifiers](#qualifiers)
+7. [Multibindings](#multibindings)
+8. [Component Dependencies](#component-dependencies)
+9. [Lazy and Provider](#lazy-and-provider)
 
 ---
 
@@ -28,49 +26,30 @@ a `@Singleton fun` over your own `@Component` methods, co-located in the
 consumer's `@Module` — `koin-dagger-bridge` is Hilt-only. Pattern, startup
 ordering and cleanup: `references/bridging.md`.
 
-Gradle convention plugins: see "Convention plugins" in `references/gradle.md`.
-
 ---
 
 ## Core Concept Mapping
 
-| Dagger 2 Concept              | Koin Compiler Plugin Equivalent                    |
-|-------------------------------|-----------------------------------------------------|
-| `@Component`                  | `@Module` + `@KoinApplication` + `startKoin<T>()`  |
-| `@Subcomponent`               | A scope archetype (`@ActivityScope`…) when it follows that lifecycle; otherwise `@Scope(T::class)` + `@Scoped` |
-| `@Module` + `@Provides`       | `@Module` class with `@Singleton`/`@Factory` functions |
-| `@Module` + `@Binds`          | `@Singleton` on impl (auto-binds to interface)          |
-| `@Inject constructor`         | `@Factory` on class (new instance per injection)        |
-| `@Singleton`                  | `@Singleton`                                            |
-| `@Reusable`                   | `@Singleton` (closest approximation)                   |
+| Dagger 2 Concept | Koin Compiler Plugin Equivalent |
+|---|---|
+| `@Component` | `@Module` + `@KoinApplication` + `startKoin<T>()` |
+| `@Subcomponent` | A scope archetype (`@ActivityScope`…) when it follows that lifecycle; otherwise `@Scope(T::class)` + `@Scoped` |
+| `@Module` + `@Provides` | `@Module` class with `@Singleton`/`@Factory` functions |
+| `@Module` + `@Binds` | `@Singleton` on impl, auto-bound to the interface ("Bindings" in `references/koin-annotations.md`); the `@Binds` module deleted |
+| `@Inject constructor` | `@Factory` on class (new instance per injection) |
+| `@Singleton` | `@Singleton` |
+| `@Reusable` | `@Singleton` (closest approximation) |
 | `@Component.Factory` / `@Component.Builder` | `startKoin { }`; each `@BindsInstance` argument → a startup value: `androidContext` or `koin.declare` + `@Provided` ("Values known at startup" in `references/entry-points.md`) |
 | `@Subcomponent.Factory` argument | A value declared into the scope when it opens ("Scope with a runtime value" in `references/scopes.md`) |
-| `MembersInjector`             | `by inject()` delegate or `get()` direct            |
-| Custom `@Qualifier`           | **Reuse as-is** — works directly with Koin Compiler |
-| JSR-330 (`javax.inject.*`)    | **Supported** — `@Inject`, `@Singleton`, `@Named`, `@Qualifier` |
+| `MembersInjector`, `@Inject lateinit var` fields | `by inject()` delegate or `get()` direct; `appComponent.inject(this)` calls deleted |
+| `@Named`, `@Qualifier` (javax / jakarta), incl. custom `@Qualifier` annotations | **Reuse as-is** — "Qualifiers" below |
 
 ## Gradle Changes
 
-### Add Koin + Compiler Plugin (Step 3)
+Remove at Step 8, after the last binding moved:
 
-Add Koin per `references/gradle.md` — Compiler Plugin, `koin-bom`, only the artifacts the project needs (KMP: shared artifacts in `commonMain`, no per-target configuration). Versions: `references/rules.md` §3. Dagger stays in place.
-
-### Remove Dagger — Step 8, after the last binding moved
-
-```kotlin
-// REMOVE from build.gradle.kts
-plugins {
-    // id("org.jetbrains.kotlin.kapt")  ← REMOVE if only used for Dagger
-}
-
-dependencies {
-    // REMOVE:
-    // implementation("com.google.dagger:dagger:2.x")
-    // kapt("com.google.dagger:dagger-compiler:2.x")
-    // OR
-    // ksp("com.google.dagger:dagger-compiler:2.x")
-}
-```
+- Plugin `org.jetbrains.kotlin.kapt` / `com.google.devtools.ksp` if only Dagger used it
+- `com.google.dagger:dagger`, `com.google.dagger:dagger-compiler` (kapt or ksp)
 
 ## Component to Module
 
@@ -97,70 +76,25 @@ interface AppComponent {
 @Configuration
 @ComponentScan("com.myapp.app")          // focused package (references/rules.md §7)
 class AppModule
-
-@KoinApplication
-class App : Application() {
-    override fun onCreate() {
-        super.onCreate()
-        startKoin<App> { androidContext(this@App) }   // no modules(...) — discovered
-    }
-}
 ```
+
+`@BindsInstance context` → `androidContext(this@App)` in `startKoin<App>` — "App
+entry point" in `references/koin-annotations.md`.
 
 ### Module with @Provides
 
-```kotlin
-// BEFORE: Dagger
-@Module
-class NetworkModule {
-    @Provides @Singleton
-    fun provideOkHttp(): OkHttpClient = OkHttpClient.Builder().build()
-
-    @Provides @Singleton
-    fun provideRetrofit(client: OkHttpClient): Retrofit =
-        Retrofit.Builder().client(client).baseUrl(URL).build()
-}
-```
-
-```kotlin
-// AFTER: Koin @Module with annotated functions
-@Module
-class NetworkModule {
-    @Singleton
-    fun provideOkHttp(): OkHttpClient = OkHttpClient.Builder().build()
-
-    @Singleton
-    fun provideRetrofit(client: OkHttpClient): Retrofit =
-        Retrofit.Builder().client(client).baseUrl(URL).build()
-}
-```
-
-### Module with @Binds
-
-```kotlin
-// BEFORE: Dagger
-@Module
-abstract class RepositoryModule {
-    @Binds @Singleton
-    abstract fun bindRepo(impl: RepoImpl): Repo
-}
-```
-
-```kotlin
-// AFTER: Koin — annotate the implementation directly
-@Singleton
-class RepoImpl(
-    private val api: ApiService,
-    private val dao: UserDao
-) : Repo
-// Auto-bind: the compiler binds Repo, the interface it implements
-```
+`@Provides` functions keep their body: drop `@Provides`, the module becomes a
+Koin `@Module` class; the function takes the lifetime from the mapping table —
+function builder, `references/principles.md` rule 1.
 
 ## Subcomponents to Scopes
 
-Dagger subcomponents model a lifecycle hierarchy. In Koin: the scope archetype when the
-subcomponent follows an Activity, Fragment or ViewModel, otherwise a custom `@Scope`
-("Choose the scope" in `references/scopes.md`). A session subcomponent → a custom scope:
+Dagger subcomponents and their custom `@Scope` annotations model a lifecycle
+hierarchy. In Koin: the scope archetype when the subcomponent follows an
+Activity, Fragment or ViewModel (an `@ActivityScope` subcomponent →
+`@ActivityScope` + `AndroidScopeComponent` in the Activity), otherwise a custom
+`@Scope` ("Choose the scope" in `references/scopes.md`). A session subcomponent
+→ a custom scope:
 
 ```kotlin
 // BEFORE: Dagger
@@ -182,135 +116,21 @@ interface AppComponent {
 }
 ```
 
-```kotlin
-// AFTER: Koin
-class SessionScopeId  // Scope marker
-
-@Scope(SessionScopeId::class)
-@Scoped
-class SessionManager(private val api: ApiService)
-
-@Scope(SessionScopeId::class)
-@Scoped
-class DashboardRepository(private val api: ApiService, private val db: AppDatabase)
-
-// Open scope when session starts
-val sessionScope = getKoin().createScope<SessionScopeId>("user_session")
-
-// Inject from scope
-val manager = sessionScope.get<SessionManager>()
-
-// Close when session ends
-sessionScope.close()
-```
-
-A `@Subcomponent.Factory` that takes arguments (`create(@BindsInstance userId: String)`)
-→ declare them into the scope as it opens, and give the scope one owner that
-closes the previous one: "Scope with a runtime value" in `references/scopes.md`.
-
-## Injection Patterns
-
-### Field Injection → Koin Delegate
-
-```kotlin
-// BEFORE: Dagger field injection
-class MyActivity : AppCompatActivity() {
-    @Inject lateinit var analytics: Analytics
-    @Inject lateinit var logger: Logger
-
-    override fun onCreate(savedInstanceState: Bundle?) {
-        (application as App).appComponent.inject(this)
-        super.onCreate(savedInstanceState)
-    }
-}
-```
-
-```kotlin
-// AFTER: Koin
-class MyActivity : AppCompatActivity() {
-    private val analytics: Analytics by inject()
-    private val logger: Logger by inject()
-
-    // No manual injection call needed
-}
-```
-
-### Constructor Injection
-
-```kotlin
-// BEFORE: Dagger
-class UserRepository @Inject constructor(
-    private val api: ApiService,
-    private val db: UserDao
-)
-```
-
-```kotlin
-// AFTER: Koin — @Inject maps to @Factory (new instance per injection)
-@Factory
-class UserRepository(
-    private val api: ApiService,
-    private val db: UserDao
-)
-// Constructor parameters auto-resolved at compile time.
-// Use @Singleton if the Dagger class was also @Singleton scoped.
-```
+AFTER: `@Scope(SessionScope::class) @Scoped` on each binding (`SessionScope` a
+plain class, the Dagger annotation deleted); one owner opens it at login —
+declaring any `@Subcomponent.Factory` argument (`@BindsInstance userId`) into it
+— and closes it at logout: "Scope with a runtime value" in `references/scopes.md`.
 
 ## Qualifiers
 
-Custom `@Qualifier` annotations from Dagger can be **reused as-is** with the Koin Compiler.
+Custom `@Qualifier` annotations (javax/jakarta) stay as they are, on the
+function and the parameter; only `@Provides` goes.
 
 ```kotlin
-// BEFORE: Dagger — these custom qualifiers work with Koin Compiler unchanged
-@Qualifier
-@Retention(AnnotationRetention.RUNTIME)
-annotation class IoDispatcher
-
-@Module
-object DispatcherModule {
-    @Provides @IoDispatcher
-    fun provideIoDispatcher(): CoroutineDispatcher = Dispatchers.IO
-
-    @Provides @MainDispatcher
-    fun provideMainDispatcher(): CoroutineDispatcher = Dispatchers.Main
-}
-
-class MyRepo @Inject constructor(
-    @IoDispatcher private val dispatcher: CoroutineDispatcher
-)
-```
-
-```kotlin
-// AFTER: Koin — using @Named
-@Module
-class DispatcherModule {
-    @Singleton
-    @Named("io")
-    fun provideIoDispatcher(): CoroutineDispatcher = Dispatchers.IO
-
-    @Singleton
-    @Named("main")
-    fun provideMainDispatcher(): CoroutineDispatcher = Dispatchers.Main
-}
-
-@Factory   // unscoped @Inject constructor → @Factory
-class MyRepo(@Named("io") private val dispatcher: CoroutineDispatcher)
-```
-
-Or with custom type-safe qualifiers:
-```kotlin
-@Qualifier
-@Retention(AnnotationRetention.RUNTIME)
-annotation class IoDispatcher
-
-@Module
-class DispatcherModule {
-    @Singleton @IoDispatcher
-    fun provideIo(): CoroutineDispatcher = Dispatchers.IO
-}
-
-@Factory
-class MyRepo(@IoDispatcher private val dispatcher: CoroutineDispatcher)
+// BEFORE
+@Qualifier @Retention(AnnotationRetention.RUNTIME) annotation class IoDispatcher
+@Provides @Singleton @IoDispatcher fun provideIo(): CoroutineDispatcher = Dispatchers.IO
+class MyRepo @Inject constructor(@IoDispatcher private val dispatcher: CoroutineDispatcher)
 ```
 
 ## Multibindings
@@ -395,25 +215,6 @@ interface FeatureComponent {
 @ComponentScan("com.myapp.feature")
 class FeatureModule
 ```
-
-## Custom Scopes
-
-```kotlin
-// BEFORE: Dagger
-@Scope
-@Retention(AnnotationRetention.RUNTIME)
-annotation class ActivityScope
-
-@ActivityScope
-@Subcomponent
-interface ActivitySubcomponent { ... }
-```
-
-AFTER: `@ActivityScope` (or `@Scope` + `@Scoped`) and `AndroidScopeComponent` in the Activity — `references/scopes.md`.
-
-## Parameter Resolution
-
-Constructor and function parameters (`T`, `T?`, `Lazy<T>`, `List<T>`, `@InjectedParam`, qualifiers, properties) are resolved by the Compiler Plugin — see "Parameter resolution" in `references/koin-compiler-plugin-dsl.md` and "Parameters & qualifiers" in `references/koin-annotations.md`.
 
 ## Lazy and Provider
 

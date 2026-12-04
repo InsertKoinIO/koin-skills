@@ -22,11 +22,11 @@ Koin supports two styles, both compiled by the Koin Compiler Plugin:
   compile-time checked** by the Compiler Plugin (including `singleOf(::T)` and
   the `get()` calls inside lambdas):
 
-  | Form | Example | Use when |
-  |---|---|---|
-  | **Compiler Plugin DSL** | `single<MyClass>()`, `single { create(::MyClass) }` | **Preferred when the Compiler Plugin is present** and the definition is a constructor (or function builder) |
-  | Constructor DSL | `singleOf(::MyClass)` | Project without the Compiler Plugin, or matching existing code |
-  | Classic DSL | `single { MyClass(get()) }` | The definition needs a custom expression a constructor or function builder can't express, or no Compiler Plugin |
+| Form | Example | Use when |
+|---|---|---|
+| **Compiler Plugin DSL** | `single<MyClass>()`, `single { create(::MyClass) }` | **Preferred when the Compiler Plugin is present** and the definition is a constructor (or function builder) |
+| Constructor DSL | `singleOf(::MyClass)` | Project without the Compiler Plugin, or matching existing code |
+| Classic DSL | `single { MyClass(get()) }` | The definition needs a custom expression a constructor or function builder can't express, or no Compiler Plugin |
 
   Pick by the **definition expression**: a plain constructor → Compiler Plugin DSL
   (with the Compiler Plugin); anything custom → function builder or classic
@@ -48,17 +48,12 @@ Within either style:
 - **Auto-bind (Annotations)** — a `@Singleton` / `@Factory` class is bound
   automatically to every interface / abstract class it implements: no
   `binds = [...]` unless exposing a subset.
-- **Interface binding (Compiler Plugin DSL)** — one interface: infix
-  `single<Impl>() bind I::class`; several: `binds arrayOf(A::class, B::class)`,
-  never a chain of `bind` (`references/koin-compiler-plugin-dsl.md`). Keep
-  `.bind<I>()` where the project already uses it; use
-  `withOptions { bind<I>() }` only to combine the binding with other options
-  (`createdAtStart()`…).
-- **Qualifiers** — distinct types first (`references/principles.md` rule 10);
-  annotations wherever a qualifier is still needed: `@Named` /
-  custom `@Qualifier` on the class, the constructor parameter or the function
-  builder, in both Annotations and Compiler Plugin DSL (`single<T>()` and
-  `single { create(::buildX) }` stay plain). `named("x")` is classic DSL only.
+- **Interface binding (Compiler Plugin DSL)** — infix `bind I::class`, several
+  with `binds arrayOf(...)`, never a chain ("Interface binding" in
+  `references/koin-compiler-plugin-dsl.md`).
+- **Qualifiers** — distinct types first; else an annotation on the class, the
+  constructor parameter or the function builder, in both styles
+  (`references/principles.md` rule 10). `named("x")` is classic DSL only.
 
 ## 2. Compiler Plugin recommended, Koin KSP never
 
@@ -90,18 +85,18 @@ Koin and the Compiler Plugin release independently and often. Versions come
 from Maven Central at task time — not from these files, not from the MCP. This
 table is the floor (never output anything below) and the offline fallback:
 
-| Component             | Minimum     |
-|-----------------------|-------------|
-| Kotlin                | `2.3.20` (K2) |
-| Koin                  | `4.2.2`     |
-| Koin Compiler Plugin  | `1.2.3`     |
+| Component | Minimum |
+|---|---|
+| Kotlin | `2.3.20` (K2) |
+| Koin | `4.2.2` |
+| Koin Compiler Plugin | `1.2.3` |
 
 **When** — a new setup, a migration, or a task that is the upgrade. A project
 that already pins Koin and the plugin keeps its versions otherwise; a
 version-specific workaround below is the one reason to propose a bump.
 
-**Resolve the latest stable** — read the raw XML (`curl -s <url>`, or fetch
-the URL and check the list came back whole):
+**Resolve the latest stable** — fetch the raw XML and check the list came back
+whole:
 
 - Koin BOM: `https://repo1.maven.org/maven2/io/insert-koin/koin-bom/maven-metadata.xml`
 - Compiler Plugin: `https://repo1.maven.org/maven2/io/insert-koin/koin-compiler-gradle-plugin/maven-metadata.xml`
@@ -239,13 +234,10 @@ report says. When it isn't enough, the Kotzilla MCP **Koin errors** workflow
 - **Location** — modules go in a dedicated `.di` package (e.g.
   `com.acme.feature.home.di`). Follow what the project already does, and
   confirm with the user when there's no existing convention.
-- **Discovery vs explicit includes (Annotations)** — tag the **main** modules
-  with `@Configuration` (one per Gradle module, plus transverse modules that
-  must always load); attach **sub-modules with `includes`**, not
-  `@Configuration`. How much to rely on discovery vs explicit includes is the
-  user's choice — ask when unclear.
-- **DSL** — sub-modules attached with `includes(...)`; the app module includes
-  the feature modules (§5).
+- **Sub-modules** — attached with `includes` in both styles (§5);
+  `@Configuration` only on main modules (one per Gradle module, plus transverse
+  modules that must always load). How much to rely on discovery is the user's
+  choice — ask when unclear.
 - **`@ComponentScan` on a focused package** — the module's own package (e.g.
   `com.acme.feature.home`), never a broad root like `com.acme`: broad scans
   pick up unrelated classes and slow the build. Without an argument it scans

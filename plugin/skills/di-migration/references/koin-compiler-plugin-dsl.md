@@ -1,6 +1,6 @@
 # Koin Compiler Plugin DSL — Reference
 
-Concrete cheat sheet for **Koin Compiler Plugin DSL** code. Shared by every Koin skill (setup, core, migration, diagnose) — exact imports and syntax live here; don't infer them from memory.
+Exact imports and syntax for **Koin Compiler Plugin DSL** code — don't infer them from memory.
 
 For depth, see https://insert-koin.io.
 
@@ -13,42 +13,40 @@ Gradle and versions: `references/gradle.md`. Policy (style choice, DSL forms, co
 **The Compiler Plugin DSL lives in a single package** —
 `org.koin.plugin.module.dsl`. One import covers most of the surface.
 
-| Symbol                                                                                              | Import                                       | Notes                                                          |
-|-----------------------------------------------------------------------------------------------------|----------------------------------------------|----------------------------------------------------------------|
-| `single<T>()`, `factory<T>()` (on `Module`)                                                         | `org.koin.plugin.module.dsl.*`               | **Compiler Plugin DSL — reified, no lambda. Compiler resolves ctor.**     |
-| `scoped<T>()`, `factory<T>()` (on `ScopeDSL`)                                                       | `org.koin.plugin.module.dsl.*`               | Scope-bound reified definitions                                |
-| `viewModel<T>()`                                                                                    | `org.koin.plugin.module.dsl.*`               | From `koin-core-viewmodel`                                     |
-| `worker<T>()`                                                                                       | `org.koin.plugin.module.dsl.*`               | From `koin-androidx-workmanager`                               |
-| `Scope.create(::T)`                                                                                 | `org.koin.plugin.module.dsl.create`          | Explicit factory-function reference (alternative to `single<T>()`) |
-| `module { }` (builder lambda)                                                                       | `org.koin.dsl.module`                        | Module declaration block                                       |
-| `startKoin { modules(...) }`                                                                        | `org.koin.core.context.startKoin`            | **Classic startKoin — use this for Compiler Plugin DSL output.** The reified `startKoin<App>()` from `org.koin.plugin.module.dsl` is for `@KoinApplication` (annotations path) only. |
+| Symbol | Import | Notes |
+|---|---|---|
+| `single<T>()`, `factory<T>()` (on `Module`) | `org.koin.plugin.module.dsl.*` | **Compiler Plugin DSL — reified, no lambda. Compiler resolves ctor.** |
+| `scoped<T>()`, `factory<T>()` (on `ScopeDSL`) | `org.koin.plugin.module.dsl.*` | Scope-bound reified definitions |
+| `viewModel<T>()` | `org.koin.plugin.module.dsl.*` | From `koin-core-viewmodel` |
+| `worker<T>()` | `org.koin.plugin.module.dsl.*` | From `koin-androidx-workmanager` |
+| `Scope.create(::T)` | `org.koin.plugin.module.dsl.create` | Explicit factory-function reference (alternative to `single<T>()`) |
+| `module { }` (builder lambda) | `org.koin.dsl.module` | Module declaration block |
+| `startKoin { modules(...) }` | `org.koin.core.context.startKoin` | **Classic startKoin — use this for Compiler Plugin DSL output.** The reified `startKoin<App>()` from `org.koin.plugin.module.dsl` is for `@KoinApplication` (annotations path) only. |
 | `bind I::class` (infix), `binds arrayOf(A::class, B::class)` (infix), `.bind<T>()` (one interface) | `org.koin.dsl.bind`, `org.koin.dsl.binds` | Interface binding — infix by default; `binds` for several interfaces |
-| `.withOptions { ... }`                                                                              | `org.koin.core.module.dsl.withOptions`       | Combine binding with other options                             |
-| `bind<T>()` inside `withOptions { }`                                                                | `org.koin.core.module.dsl.bind`              | The `BeanDefinition` form                                      |
-| `singleOf(::T)`, `factoryOf(::T)`, `viewModelOf(::T)`                                               | `org.koin.core.module.dsl.*`                 | **Constructor DSL — supported, not for new code. Prefer `single<T>()`**  |
-| `named("x")`, `qualifier<T>()`, `Qualifier`                                                         | `org.koin.core.qualifier.*`                  | String qualifier; `qualifier<Auth>()` = the custom `@Auth` qualifier |
-| `parametersOf(...)`                                                                                 | `org.koin.core.parameter.parametersOf`       | Pass runtime params at retrieval                               |
-| `androidContext`, `androidLogger`                                                                   | `org.koin.android.ext.koin.*`                | Android startKoin DSL                                          |
-| `koinInject()`                                                                       | `org.koin.compose.*`                         | Compose injection                                              |
-| `koinViewModel()` (Compose retrieval)                                                               | `org.koin.compose.viewmodel.koinViewModel` | Compose ViewModel                                              |
-| `workManagerFactory()` (startKoin DSL)                                                              | `org.koin.androidx.workmanager.koin.workManagerFactory` | WorkManager startKoin setup                       |
-| `KoinComponent`, `inject()`, `get()`                                                                | `org.koin.core.component.*`                  | For classes Koin doesn't construct — prefer constructor injection |
+| `.withOptions { ... }` | `org.koin.core.module.dsl.withOptions` | Combine binding with other options |
+| `bind<T>()` inside `withOptions { }` | `org.koin.core.module.dsl.bind` | The `BeanDefinition` form |
+| `singleOf(::T)`, `factoryOf(::T)`, `viewModelOf(::T)` | `org.koin.core.module.dsl.*` | **Constructor DSL — supported, not for new code. Prefer `single<T>()`** |
+| `named("x")`, `qualifier<T>()`, `Qualifier` | `org.koin.core.qualifier.*` | String qualifier; `qualifier<Auth>()` = the custom `@Auth` qualifier |
+| `parametersOf(...)` | `org.koin.core.parameter.parametersOf` | Pass runtime params at retrieval |
+| `KoinComponent`, `inject()`, `get()` | `org.koin.core.component.*` | For classes Koin doesn't construct — prefer constructor injection |
+
+Entry-point APIs (`androidContext`, `koinViewModel()`…): `references/entry-points.md`.
 
 ## Definitions — form preference
 
 For classes you own, always use the **reified** form. The Koin Compiler Plugin
 resolves every constructor parameter automatically — no lambda needed.
 
-| Form                              | Use when                                           |
-|-----------------------------------|----------------------------------------------------|
-| `single<T>()`                     | Shared instance, class you own                     |
-| `factory<T>()`                    | New instance per resolution, class you own         |
-| `viewModel<T>()`                  | Android ViewModel, class you own                   |
-| `worker<T>()`                     | WorkManager Worker — reified Compiler Plugin DSL form (needs `koin-androidx-workmanager`) |
-| `single { create(::T) }`          | Explicit factory-function reference — equivalent to `single<T>()`, use when intent should be visible in review |
-| `single { create(::buildT) }`     | **Function builder** — types that can't be built from their constructor (`Retrofit.Builder()`, `Room.databaseBuilder()`, `OkHttpClient.Builder()`). Parameters injected like a constructor |
-| `single { T(get(), get()) }`      | **Last-resort fallback** — only when a function builder doesn't fit |
-| `singleOf(::T)` / `factoryOf(::T)`| Constructor DSL — supported, keep existing code; new code uses `single<T>()` / `factory<T>()` |
+| Form | Use when |
+|---|---|
+| `single<T>()` | Shared instance, class you own |
+| `factory<T>()` | New instance per resolution, class you own |
+| `viewModel<T>()` | Android ViewModel, class you own |
+| `worker<T>()` | WorkManager Worker — reified Compiler Plugin DSL form (needs `koin-androidx-workmanager`) |
+| `single { create(::T) }` | Explicit factory-function reference — equivalent to `single<T>()`, use when intent should be visible in review |
+| `single { create(::buildT) }` | **Function builder** — types that can't be built from their constructor (`Retrofit.Builder()`, `Room.databaseBuilder()`, `OkHttpClient.Builder()`). Parameters injected like a constructor |
+| `single { T(get(), get()) }` | **Last-resort fallback** — only when a function builder doesn't fit |
+| `singleOf(::T)` / `factoryOf(::T)` | Constructor DSL — supported, keep existing code; new code uses `single<T>()` / `factory<T>()` |
 
 ```kotlin
 val appModule = module {
@@ -62,9 +60,7 @@ val appModule = module {
     single { create(::buildRetrofit) }
 
     // WorkManager
-    worker<SyncWorker>()                           // Compiler Plugin DSL — reified, ctor auto-resolved
-    // Lambda form is fallback only:
-    // worker { SyncWorker(androidContext(), get(), get()) }
+    worker<SyncWorker>()
 }
 
 fun buildRetrofit(client: OkHttpClient): Retrofit =
@@ -76,7 +72,8 @@ fun buildRetrofit(client: OkHttpClient): Retrofit =
 
 ## Interface binding
 
-Infix `bind` by default (`references/rules.md` §1):
+Infix `bind` by default; `withOptions { bind<I>() }` only to combine the binding
+with other options:
 
 ```kotlin
 val appModule = module {
@@ -126,7 +123,8 @@ declaration** or on a **constructor parameter**, then use the plain reified
 `single<T>()` in the module. The Compiler Plugin reads `@Named` off the class/param
 and registers the binding with that qualifier.
 
-`@Qualifier` (custom annotation) works the same way and is the type-safe alternative.
+A custom `@Qualifier` (`@Qualifier annotation class Auth`, then `@Auth` where
+`@Named` goes) works the same way and is the type-safe alternative.
 
 **Do not write `single<T>(named("x")) { ... }` in Compiler Plugin DSL output** — that's
 classic DSL (a lambda-backed overload). The Compiler Plugin DSL form has no qualifier
@@ -177,34 +175,8 @@ val networkModule = module {
 }
 ```
 
-### `@Qualifier` — for type-safe qualifiers
-
-```kotlin
-@Qualifier annotation class Auth
-@Qualifier annotation class Public
-
-@Auth   class AuthHttpClient(val cfg: Config) : HttpClient
-@Public class PublicHttpClient(val cfg: Config) : HttpClient
-
-class Service(@Auth val client: HttpClient)
-
-val networkModule = module {
-    single<AuthHttpClient>()
-    single<PublicHttpClient>()
-    single<Service>()
-}
-```
-
-### `@Property`
-
-```kotlin
-class ApiClient(@Property("api.url") val url: String)
-
-val appModule = module {
-    single<ApiClient>()
-}
-// load via startKoin { properties(mapOf("api.url" to "https://...")) }
-```
+`@Property("api.url")` on a constructor parameter works the same with
+`single<T>()` (loading properties: official docs in `references/index.md`).
 
 ### Call-site lookup
 
@@ -218,12 +190,12 @@ val publicCli: HttpClient = get(qualifier<Public>())  // custom @Qualifier annot
 The compiler resolves every constructor parameter from the graph. Modifiers on
 the parameter type control the resolution:
 
-| Parameter type       | Resolves to                                    |
-|----------------------|------------------------------------------------|
-| `T`                  | Required — compile error if missing            |
-| `T?`                 | Optional — `null` if no definition             |
-| `List<T>`            | All definitions of `T` (or bound to `T`) — the same class twice needs a qualifier each (`references/principles.md` rule 10) |
-| `Lazy<T>`            | Deferred — resolved on first access            |
+| Parameter type | Resolves to |
+|---|---|
+| `T` | Required — compile error if missing |
+| `T?` | Optional — `null` if no definition |
+| `List<T>` | All definitions of `T` (or bound to `T`) — the same class twice needs a qualifier each (`references/principles.md` rule 10) |
+| `Lazy<T>` | Deferred — resolved on first access |
 | Default-valued param | Skipped — Kotlin default used, even when the graph has a definition (`skipDefaultValues`, `references/gradle.md`) |
 
 For runtime parameters, the **preferred form is `@InjectedParam` on the
@@ -263,26 +235,13 @@ val appModule = module {
 
 ## Scopes
 
-```kotlin
-val appModule = module {
-    // Android scope archetypes
-    activityScope { scoped<TabRouter>() }
-    fragmentScope { scoped<FormState>() }
-    viewModelScope { scoped<PageState>() }
-
-    // Custom scope
-    scope<SessionScope> {
-        scoped<SessionToken>()
-        scoped<AuthService>()
-    }
-}
-```
+Archetypes, custom scopes, runtime values: `references/scopes.md`.
 
 ## App entry point
 
-DSL configuration (`references/rules.md` §5): `startKoin` loads **one app
-module**, which `includes(...)` the child modules. Use the classic `startKoin`,
-not the reified Compiler-Plugin variant (that one is for `@KoinApplication`).
+DSL configuration (`references/rules.md` §5, mixing with an annotated module
+included) — the classic `startKoin`, one app module that `includes(...)` the
+children:
 
 ```kotlin
 import org.koin.core.context.startKoin
@@ -302,32 +261,7 @@ class App : Application() {
 }
 ```
 
-Mixing with an annotated module (only if the user asked for it):
-`startKoin { modules(appModule); module<AnnotatedModule>() }` (`module` from
-`org.koin.plugin.module.dsl`) — limits in `references/rules.md` §5.
-
 ## Retrieval
 
 Entry points (Android, Compose, …): `references/entry-points.md`. Anywhere
 else, constructor injection.
-
-## Testing
-
-`references/testing.md`.
-
-## When a lambda is the right form
-
-Form choice is in `references/rules.md` §1. A lambda (`single { … }`) fits when
-the definition needs a custom expression:
-
-- Runtime parameters on a class you can't annotate: `factory { (id: String) -> … }`
-- Test overrides with hand-built fakes
-
-Third-party builders and qualified variants use a function builder first
-(`references/principles.md` rule 1, "Qualifiers" above).
-
-## Not covered here
-
-- Full Koin feature set — see https://insert-koin.io
-- Annotations output — see `references/koin-annotations.md`
-- Ktor / server / Jetpack Compose Multiplatform integration — see Koin docs

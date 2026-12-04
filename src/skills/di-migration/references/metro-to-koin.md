@@ -205,22 +205,11 @@ interface AndroidAppGraph : AppGraph {
 class MainApplication : Application() {
     val graph by lazy { createGraphFactory<AndroidAppGraph.Factory>().create(this) }
 }
-
-// AFTER — commonMain
-@KoinApplication object KoinApp
-
-fun initApp(platformConfig: KoinAppDeclaration? = null) =
-    startKoin<KoinApp> { platformConfig?.invoke(this) }
-
-// androidMain
-class MainApplication : Application() {
-    override fun onCreate() {
-        super.onCreate()
-        initApp { androidContext(this@MainApplication) }
-    }
-}
-// iOS: Swift calls initApp() — "iOS / Swift" in references/entry-points.md
 ```
+
+AFTER: shared `initApp()` — "Values known at startup" in `references/entry-points.md`;
+`@Provides application` → `androidContext(...)`; Swift calls `initApp()` ("iOS /
+Swift" in `references/entry-points.md`).
 
 While Metro still runs, each platform creates its graph and sets the bridge
 holder before `initApp()` ("Metro" in `references/bridging.md`).

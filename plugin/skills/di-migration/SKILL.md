@@ -57,16 +57,16 @@ you need instead of inferring from memory.
 All target **Koin 4.x + Koin Compiler Plugin**. Read the relevant reference
 before generating code. If the source is ambiguous, ask.
 
-| Source                    | Reference File                     |
-|---------------------------|------------------------------------|
-| Hilt (+ Dagger)           | `references/hilt-to-koin.md`       |
-| Dagger 2 (no Hilt)        | `references/dagger-to-koin.md`     |
-| Toothpick                 | `references/toothpick-to-koin.md`  |
-| Kodein                    | `references/kodein-to-koin.md`     |
-| Metro                     | `references/metro-to-koin.md`      |
-| Koin 3.x                  | `references/koin3-to-koin4.md`     |
-| Koin DSL                  | `references/dsl-to-compiler.md`    |
-| Koin KSP Annotations      | `references/ksp-to-compiler.md`    |
+| Source | Reference File |
+|---|---|
+| Hilt (+ Dagger) | `references/hilt-to-koin.md` |
+| Dagger 2 (no Hilt) | `references/dagger-to-koin.md` |
+| Toothpick | `references/toothpick-to-koin.md` |
+| Kodein | `references/kodein-to-koin.md` |
+| Metro | `references/metro-to-koin.md` |
+| Koin 3.x | `references/koin3-to-koin4.md` |
+| Koin DSL | `references/dsl-to-compiler.md` |
+| Koin KSP Annotations | `references/ksp-to-compiler.md` |
 
 **Not covered by this skill:** greenfield projects and manual-DI /
 service-locator code have no source framework to map from. Use the
@@ -81,7 +81,7 @@ service-locator code have no source framework to map from. Use the
 Two strategies exist for ordering a multi-module migration:
 
 | Strategy | When | Trade-off |
-|----------|------|-----------|
+|---|---|---|
 | **Leaf-first** (small leaf/feature modules first, then grow toward core) — **default** | Almost every project | Small early wins, validates the whole workflow on a low-risk module, builds team confidence with Koin idioms, surfaces tooling/Gradle gotchas before they hit critical code |
 | **Bottom-up** (core / data first, then features above) | Rare — only if the core graph is tiny and unambiguous, and feature modules already compile against an interface boundary | Avoids bridging from core into Koin (because nothing depends *on* feature modules), but blocks all feature work until the foundational layer is rewritten and validated |
 

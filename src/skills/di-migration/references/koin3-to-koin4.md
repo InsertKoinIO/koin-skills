@@ -17,16 +17,6 @@ itself (Classic / Constructor → Compiler Plugin DSL) is optional and owned by
 
 Nothing is rewritten in place in one pass.
 
-## What changes in 4.x
-
-- **Koin Compiler Plugin** — compile-time graph verification of every DSL form
-  (`references/rules.md` §6)
-- **Compiler Plugin DSL** (optional style) — `single<T>()`, `factory<T>()`,
-  `viewModel<T>()`; the existing `module { }` structure is kept
-- **Compose & KMP** — `koin-compose` / `koin-compose-viewmodel`, one API on every target
-- **Scope archetypes** — `activityScope { }`, `fragmentScope { }`,
-  `viewModelScope { }` (`references/scopes.md`)
-
 ## Gradle
 
 ```kotlin
@@ -40,7 +30,8 @@ dependencies {
 ```
 
 AFTER: `references/gradle.md`. Remove KSP for Koin (`references/ksp-to-compiler.md`
-if annotations were used).
+if annotations were used). `koin-androidx-compose` → `koin-compose` /
+`koin-compose-viewmodel` (one API on every target).
 
 **Kotlin below 2.3.20 and can't be bumped** — upgrade the Koin runtime to 4.x via
 the BOM without the Compiler Plugin, and keep the existing `singleOf(::T)` /
@@ -58,9 +49,3 @@ bumped (`references/rules.md` §3, Kotlin bump); converting to Compiler Plugin D
 | `KoinContext { }` | Removed (deprecated) | — |
 | `scope(named<MyActivity>()) { scoped { … } }` | `scope<MyActivity> { scoped<T>() }`, or an archetype: `activityScope { }` / `fragmentScope { }` / `viewModelScope { }` | `references/scopes.md` |
 | `checkModules()` tests | Not emitted — compile-time verification replaces them (the APIs still exist) | `references/rules.md` §6, `references/testing.md` |
-
-## Kotzilla
-
-Koin 4.x works with the Kotzilla SDK for runtime observability. `di-migration`
-proposes it before Step 3, on the current version; accepted → install it through the Kotzilla
-MCP onboarding flow (`references/kotzilla.md`).

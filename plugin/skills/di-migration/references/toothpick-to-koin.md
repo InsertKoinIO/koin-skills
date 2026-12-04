@@ -8,12 +8,11 @@
 3. [Gradle Changes](#gradle-changes)
 4. [Scope Tree → Koin Scopes](#scope-tree)
 5. [Module Conversion](#module-conversion)
-6. [Injection Patterns](#injection-patterns)
-7. [Scope Lifecycle](#scope-lifecycle)
-8. [Providers and Lazy](#providers-and-lazy)
-9. [ViewModel Migration](#viewmodel-migration)
-10. [Testing](#testing)
-11. [Migration Checklist](#migration-checklist)
+6. [Scope Lifecycle](#scope-lifecycle)
+7. [Providers and Lazy](#providers-and-lazy)
+8. [ViewModel Migration](#viewmodel-migration)
+9. [Testing](#testing)
+10. [Migration Checklist](#migration-checklist)
 
 ---
 
@@ -31,52 +30,33 @@ Koin definitions read bindings still owned by Toothpick through a
 
 ## Core Concept Mapping
 
-| Toothpick Concept                  | Koin Compiler Plugin Equivalent                     |
-|------------------------------------|------------------------------------------------------|
-| `KTP.openScope(name)`             | `getKoin().createScope<T>(id)`                       |
-| `KTP.closeScope(name)`            | `scope.close()`                                      |
-| `scope.getInstance(Class)`        | `scope.get<Class>()` or `by inject()`                |
-| `@Inject` field injection         | `by inject()` delegate                               |
-| `@Inject` constructor injection   | `@Factory` on the class (new instance per injection)    |
-| `@Singleton`                      | `@Singleton`                                            |
-| `@ProvidesSingleton`              | `@Singleton` on `@Module` function                      |
-| `@ScopeAnnotation`                | A scope archetype (`@ActivityScope`, `@FragmentScope`, `@ViewModelScope`) when the scope follows that lifecycle; otherwise `@Scope(T::class)` + `@Scoped` |
-| `Module` (Toothpick)              | `@Module` class with annotated functions              |
-| `bind(X).to(Y)`                   | `@Singleton` on Y implementing X (auto-bind)            |
-| `bind(X).toInstance(obj)`          | `@Singleton` function in `@Module` returning obj         |
-| `bind(X).toProvider(P)`           | `@Factory` function in `@Module`                      |
-| `bind(X).withName(Named("n"))`    | `@Named("n")` on binding                             |
-| `Toothpick.inject(this, scope)`   | Remove — use `by inject()` delegate                  |
-| `@InjectConstructor`              | `@Factory` on the class (new instance per injection)    |
-| `ScopeSingleton`                  | A scope archetype (`@ActivityScope`…) when the scope follows that lifecycle; otherwise `@Scope(T::class)` + `@Scoped` |
-| `Releasable`                      | Not needed — `scope.close()` handles cleanup          |
-| `smoothie` (Android lifecycle)    | Koin scope archetypes: `@ActivityScope`, `@FragmentScope` |
-| Custom `@Qualifier`               | **Reuse as-is** — works directly with Koin Compiler |
-| JSR-330 (`javax.inject.*`)        | **Supported** — `@Inject`, `@Singleton`, `@Named`, `@Qualifier` work as-is |
+| Toothpick Concept | Koin Compiler Plugin Equivalent |
+|---|---|
+| `KTP.openScope(name)` | `getKoin().createScope<T>(id)` |
+| `KTP.closeScope(name)` | `scope.close()` |
+| `scope.getInstance(Class)` | `scope.get<Class>()` or `by inject()` |
+| `@Inject` fields + `Toothpick.inject(this, scope)` | `by inject()` delegate, the `inject` call removed; `@Inject @Named("main") lateinit var` → `by inject(named("main"))` |
+| `@Inject` constructor, `@InjectConstructor` | `@Factory` on the class (new instance per injection) |
+| `@Singleton` | `@Singleton` |
+| `@ProvidesSingleton` | `@Singleton` on `@Module` function |
+| `@ScopeAnnotation`, `ScopeSingleton` | A scope archetype (`@ActivityScope`, `@FragmentScope`, `@ViewModelScope`) when the scope follows that lifecycle; otherwise `@Scope(T::class)` + `@Scoped` |
+| `Module` (Toothpick) | `@Module` class with annotated functions |
+| `bind(X).to(Y)` | `@Factory` on Y implementing X (auto-bind, "Bindings" in `references/koin-annotations.md`); with `.singleton()` → `@Singleton` |
+| `bind(X).toInstance(obj)` | `@Singleton` function in `@Module` returning obj |
+| `bind(X).toProvider(P)` | `@Factory` function in `@Module` |
+| `bind(X).withName(Named("n"))` | `@Named("n")` on binding |
+| `Releasable` | Not needed — `scope.close()` handles cleanup |
+| `smoothie` (Android lifecycle) | Koin scope archetypes: `@ActivityScope`, `@FragmentScope` |
+| `@Named`, `@Qualifier` (javax / jakarta), incl. custom `@Qualifier` annotations | **Reuse as-is** |
 
 
 ## Gradle Changes
 
-### Add Koin + Compiler Plugin (Step 3)
+Remove at Step 8, after the last binding moved:
 
-Add Koin per `references/gradle.md` — Compiler Plugin, `koin-bom`, only the artifacts the project needs (KMP: shared artifacts in `commonMain`, no per-target configuration). Versions: `references/rules.md` §3. Toothpick stays in place.
-
-### Remove Toothpick — Step 8, after the last binding moved
-
-```kotlin
-// REMOVE from build.gradle.kts
-plugins {
-    // id("org.jetbrains.kotlin.kapt")  ← REMOVE if only used for Toothpick
-}
-
-dependencies {
-    // REMOVE all of these:
-    // implementation("com.github.stephanenicolas.toothpick:toothpick-runtime:3.x")
-    // implementation("com.github.stephanenicolas.toothpick:smoothie-androidx:3.x")
-    // kapt("com.github.stephanenicolas.toothpick:toothpick-compiler:3.x")
-    // testImplementation("com.github.stephanenicolas.toothpick:toothpick-testing-junit5:3.x")
-}
-```
+- Plugin `org.jetbrains.kotlin.kapt` if only Toothpick used it
+- `com.github.stephanenicolas.toothpick`: `toothpick-runtime`, `smoothie-androidx`,
+  `toothpick-compiler` (kapt), `toothpick-testing-junit5`
 
 ## Scope Tree
 
@@ -115,22 +95,6 @@ class MainActivity : AppCompatActivity() {
         KTP.closeScope(this)
     }
 }
-
-class DetailFragment : Fragment() {
-    @Inject lateinit var presenter: DetailPresenter
-
-    override fun onCreate(savedInstanceState: Bundle?) {
-        super.onCreate(savedInstanceState)
-        val scope = KTP.openScopes(application, activity, this)
-        scope.installModules(FragmentModule())
-        Toothpick.inject(this, scope)
-    }
-
-    override fun onDestroy() {
-        super.onDestroy()
-        KTP.closeScope(this)
-    }
-}
 ```
 
 ### Koin equivalent with annotations
@@ -148,33 +112,13 @@ class ApiService(/* ... */)
 @Singleton
 class AppDatabase(private val context: Application)
 
-// Activity-scoped bindings — use @ActivityScope archetype
+// Activity-scoped bindings — @ActivityScope archetype (org.koin.android.annotation)
 @ActivityScope
 class ActivityNavigator(private val analytics: Analytics)
 
 // Fragment-scoped bindings — use @FragmentScope archetype
 @FragmentScope
 class DetailPresenter(private val api: ApiService, private val db: AppDatabase)
-
-// Module for auto-discovery — root module of this Gradle module
-@Module
-@Configuration
-@ComponentScan("com.myapp.chat")          // focused package (references/rules.md §7)
-class AppModule
-
-// Application setup — AppModule carries @Configuration and is discovered
-@KoinApplication
-class App : Application() {
-    override fun onCreate() {
-        super.onCreate()
-        startKoin<App> { androidContext(this@App) }
-    }
-}
-
-// Activity — no manual inject call needed
-class MainActivity : AppCompatActivity() {
-    private val analytics: Analytics by inject()
-}
 
 // Fragment — scoped injection
 class DetailFragment : Fragment(), AndroidScopeComponent {
@@ -183,11 +127,11 @@ class DetailFragment : Fragment(), AndroidScopeComponent {
 }
 ```
 
+App start (root module, `startKoin<App>`): "App entry point" in `references/koin-annotations.md`.
+
 Key differences:
-- Toothpick's hierarchical lookup (child sees parent bindings) → Koin `@Singleton` bindings are globally visible
-- Scoped bindings use a scope archetype (`@ActivityScope`, `@FragmentScope` from `org.koin.android.annotation`) or `@Scope(T::class)` + `@Scoped`, and are only accessible within that scope
-- No manual `inject(this, scope)` call — Koin delegates handle injection automatically
-- No manual `closeScope()` — `AndroidScopeComponent` + `activityScope()` / `fragmentScope()` ties the scope to the Android lifecycle
+- Child-sees-parent lookup → root bindings `@Singleton`, visible everywhere
+- `openScopes` / `inject` / `closeScope` → `AndroidScopeComponent` + `activityScope()` / `fragmentScope()`
 
 ## Module Conversion
 
@@ -219,17 +163,10 @@ class RetrofitProvider @Inject constructor(
 }
 ```
 
-AFTER: the same `@Module` with `@Singleton fun` builders as Dagger — "Module
-with @Provides" in `references/dagger-to-koin.md`. Then:
-
-```kotlin
-// ApiServiceImpl can be annotated directly since you own it
-@Singleton
-class ApiServiceImpl(private val retrofit: Retrofit) : ApiService
-// Auto-bind: the compiler binds ApiService, the interface it implements
-
-// RetrofitProvider class is no longer needed — @Module function replaces it
-```
+AFTER: `toInstance` / `toProviderInstance(…).providesSingleton()` → `@Singleton`
+function builders in a `@Module` (`references/principles.md` rule 1); the
+`Provider` class (`RetrofitProvider`) is deleted, its `get()` body becomes the
+function. `.to(ApiServiceImpl).singleton()` → `@Singleton` on `ApiServiceImpl`.
 
 ### Named bindings
 
@@ -247,125 +184,12 @@ class DispatcherModule : Module() {
 }
 ```
 
-```kotlin
-// AFTER: Koin
-@Module
-class DispatcherModule {
-    @Singleton @Named("io")
-    fun provideIoDispatcher(): CoroutineDispatcher = Dispatchers.IO
-
-    @Singleton @Named("main")
-    fun provideMainDispatcher(): CoroutineDispatcher = Dispatchers.Main
-}
-```
-
-### Factory bindings (non-singleton)
-
-```kotlin
-// BEFORE: Toothpick
-class PresenterModule : Module() {
-    init {
-        bind(DetailPresenter::class.java)  // default is non-singleton
-            .to(DetailPresenterImpl::class.java)
-    }
-}
-```
-
-```kotlin
-// AFTER: Koin — annotate the implementation
-@Factory
-class DetailPresenterImpl(private val repo: ItemRepository) : DetailPresenter
-// Auto-bind: the compiler binds DetailPresenter, the interface it implements
-```
-
-## Injection Patterns
-
-### Field injection → Koin delegate
-
-```kotlin
-// BEFORE: Toothpick
-class ProfileActivity : AppCompatActivity() {
-    @Inject lateinit var userRepo: UserRepository
-    @Inject lateinit var imageLoader: ImageLoader
-    @Inject @Named("main") lateinit var dispatcher: CoroutineDispatcher
-
-    override fun onCreate(savedInstanceState: Bundle?) {
-        super.onCreate(savedInstanceState)
-        val scope = KTP.openScopes(application, this)
-        Toothpick.inject(this, scope)
-    }
-}
-```
-
-```kotlin
-// AFTER: Koin
-class ProfileActivity : AppCompatActivity() {
-    private val userRepo: UserRepository by inject()
-    private val imageLoader: ImageLoader by inject()
-    private val dispatcher: CoroutineDispatcher by inject(named("main"))
-}
-```
-
-### Constructor injection
-
-```kotlin
-// BEFORE: Toothpick — @InjectConstructor = factory behavior (new instance)
-@InjectConstructor
-class UserRepository(
-    private val api: ApiService,
-    private val dao: UserDao,
-    @Named("io") private val dispatcher: CoroutineDispatcher
-)
-```
-
-```kotlin
-// AFTER: Koin — @InjectConstructor maps to @Factory
-@Factory
-class UserRepository(
-    private val api: ApiService,
-    private val dao: UserDao,
-    @Named("io") private val dispatcher: CoroutineDispatcher
-)
-```
+AFTER: `@Named("io")` / `@Named("main")` on each `@Singleton` function — `withName` row.
 
 ## Scope Lifecycle
 
-### Activity-scoped pattern
-
-```kotlin
-// BEFORE: Toothpick — manual scope open/close
-class ChatActivity : AppCompatActivity() {
-    @Inject lateinit var chatManager: ChatManager
-
-    override fun onCreate(savedInstanceState: Bundle?) {
-        super.onCreate(savedInstanceState)
-        val scope = KTP.openScopes(application, this)
-        scope.installModules(object : Module() {
-            init {
-                bind(ChatManager::class.java).singleton()
-            }
-        })
-        Toothpick.inject(this, scope)
-    }
-
-    override fun onDestroy() {
-        super.onDestroy()
-        KTP.closeScope(this)
-    }
-}
-```
-
-```kotlin
-// AFTER: Koin — scope tied to Activity lifecycle automatically
-@ActivityScope   // org.koin.android.annotation
-class ChatManager(private val api: ApiService)
-
-class ChatActivity : AppCompatActivity(), AndroidScopeComponent {
-    override val scope: Scope by activityScope()
-    private val chatManager: ChatManager by inject()
-    // No onDestroy cleanup needed — activityScope() handles it
-}
-```
+`installModules(object : Module() { bind(X).singleton() })` in an Activity →
+`@ActivityScope` on X.
 
 ### Custom scope (e.g., user session)
 
@@ -383,27 +207,9 @@ sessionScope.installModules(SessionModule())
 KTP.closeScope(ScopeNames.USER_SESSION)
 ```
 
-```kotlin
-// AFTER: Koin
-class UserSessionScope  // Scope marker
-
-@Scope(UserSessionScope::class)
-@Scoped
-class SessionManager(private val api: ApiService)
-
-@Scope(UserSessionScope::class)
-@Scoped
-class UserPreferences(private val db: AppDatabase)
-
-// Open on login
-val sessionScope = getKoin().createScope<UserSessionScope>("user_session")
-
-// Access scoped instances
-val session = sessionScope.get<SessionManager>()
-
-// Close on logout
-sessionScope.close()
-```
+AFTER: `@Scope(SessionScope::class) @Scoped` on each binding (the
+`USER_SESSION` name → a plain `class SessionScope`); one owner opens it at login
+and closes it at logout — "Scope with a runtime value" in `references/scopes.md`.
 
 ## Providers and Lazy
 
@@ -420,20 +226,7 @@ class MyService @Inject constructor(
 }
 ```
 
-```kotlin
-// AFTER: Koin — unscoped @Inject constructor → @Factory
-@Factory
-class MyService(
-    private val heavyDep: Lazy<HeavyDependency>,   // kotlin.Lazy — resolved on first access
-    private val scope: Scope                        // org.koin.core.scope.Scope — passed as-is
-) {
-    fun doWork() {
-        val heavy = heavyDep.value
-        val light = scope.get<LightDependency>()    // new instance each call (@Factory LightDependency)
-    }
-}
-```
-
+`toothpick.Lazy.get()` → `kotlin.Lazy.value`.
 `() -> T` and `Provider<T>` parameters aren't resolved by the Compiler Plugin;
 `scope.get<T>()` is a service locator that needs the user's OK — see "Lazy and
 Provider" in `references/dagger-to-koin.md`.
@@ -469,87 +262,15 @@ class MainActivity : AppCompatActivity() {
 }
 ```
 
-```kotlin
-// AFTER: Koin — no factory needed, just annotate the ViewModel
-@KoinViewModel
-class MainViewModel(
-    private val repo: UserRepository
-) : ViewModel()
-
-class MainActivity : AppCompatActivity() {
-    private val viewModel: MainViewModel by viewModel()
-}
-
-// Or in Compose:
-val viewModel = koinViewModel<MainViewModel>()
-```
+AFTER: factory and map deleted; `@KoinViewModel`, `by viewModel()` / `koinViewModel()`.
 
 ## Testing
 
-```kotlin
-// BEFORE: Toothpick test
-class UserRepositoryTest {
-    @Rule @JvmField
-    val toothpickRule = ToothPickRule(this, "test")
-
-    @Inject lateinit var repo: UserRepository
-
-    @Before
-    fun setUp() {
-        val scope = KTP.openScope("test")
-        scope.installTestModules(object : Module() {
-            init {
-                bind(ApiService::class.java).toInstance(mockk())
-                bind(UserDao::class.java).toInstance(mockk())
-            }
-        })
-        Toothpick.inject(this, scope)
-    }
-
-    @After
-    fun tearDown() {
-        KTP.closeScope("test")
-    }
-}
-```
-
-```kotlin
-// AFTER: Koin test
-class UserRepositoryTest : KoinTest {
-    private val mockApi = mockk<ApiService>()
-    private val mockDao = mockk<UserDao>()
-
-    @get:Rule
-    val koinTestRule = KoinTestRule.create {
-        modules(module {
-            single<ApiService> { mockApi }
-            single<UserDao> { mockDao }
-            single<UserRepository>()
-        })
-    }
-
-    private val repo: UserRepository by inject()
-
-    @Test
-    fun `fetches users`() = runTest {
-        coEvery { mockApi.getUsers() } returns listOf(User("Alice"))
-        assertEquals(1, repo.getUsers().size)
-    }
-}
-```
+`ToothPickRule` + `installTestModules` → `KoinTestRule` with the modules the
+test needs, fakes as overrides — `references/testing.md`.
 
 ## Migration Checklist
 
-- [ ] Remove all `KTP.openScope()` / `KTP.openScopes()` calls
-- [ ] Remove all `KTP.closeScope()` calls
-- [ ] Remove all `Toothpick.inject(this, scope)` calls
-- [ ] Remove all `@InjectConstructor` annotations → replace with `@Factory` (or `@Singleton` if was scoped singleton)
-- [ ] Remove all `@Inject` field annotations → replace with `by inject()`
-- [ ] Remove all Toothpick `Module` subclasses → replace with `@Module` classes
-- [ ] Remove custom `ViewModelProvider.Factory` → use `@KoinViewModel`
-- [ ] Remove `smoothie` dependency if used for lifecycle scoping
-- [ ] Remove `@ScopeAnnotation` annotations → replace with a scope archetype first, `@Scope(T::class)` + `@Scoped` only when none fits
-- [ ] Remove `Provider<T>` usage → `Lazy<T>`, or (with the user's OK, service locator) `@Factory` + `scope.get<T>()` for a fresh instance per call
-- [ ] Remove `Releasable` implementations → `scope.close()` handles cleanup
-- [ ] Verify no remaining imports from `toothpick.*` packages
-- [ ] Every `toothpick<T>()` bridge removed; Toothpick deps removed (Step 8)
+Step 8 plus: no `KTP.*`, `Toothpick.inject`, `@InjectConstructor`, Toothpick
+`Module` subclass, custom `ViewModelProvider.Factory`, `Releasable` or smoothie
+left.

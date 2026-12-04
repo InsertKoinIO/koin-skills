@@ -7,6 +7,11 @@ in both definition styles.
 
 Everywhere else: constructor injection.
 
+Imports: `androidContext`, `androidLogger` → `org.koin.android.ext.koin.*` ·
+`koinViewModel()` → `org.koin.compose.viewmodel.koinViewModel` · `koinInject()`
+→ `org.koin.compose.koinInject` · `workManagerFactory()` →
+`org.koin.androidx.workmanager.koin.workManagerFactory`.
+
 ## App start
 
 How to configure Koin (Annotations discovery / DSL app module, KMP `initApp()`,
@@ -44,21 +49,16 @@ fun initApp(appConfig: AppConfig, platformConfig: KoinAppDeclaration? = null) =
     }
 
 // androidMain — Application.onCreate()
-initApp(appConfig = AppConfig(debug = BuildConfig.DEBUG)) {
+initApp(appConfig = AppConfig()) {
     androidContext(this@MainApplication)
 }
 ```
 
 ### Compose app start
 
-`KoinApplication()` (composable) starts Koin from Compose. Use it only when
-nothing else starts Koin:
-
-| App | Start |
-|---|---|
-| Android app (Compose UI or not) | `Application` — `rules.md` §5. No `KoinApplication()` |
-| KMP with a common start function (`initApp()`) | That function, called by each native entry point. No `KoinApplication()` |
-| Compose Multiplatform app started from Compose, or Koin started directly from the Compose part | `KoinApplication()` in the root composable |
+`KoinApplication()` (composable) starts Koin from Compose — only when nothing
+else starts it ("App start" above). An Android app starts in `Application`, a
+KMP app with `initApp()`: no `KoinApplication()` there.
 
 ```kotlin
 // DSL configuration

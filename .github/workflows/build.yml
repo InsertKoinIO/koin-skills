@@ -11,7 +11,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: ./build.sh
-      # plugin/skills/ and plugin/LICENSE are generated and committed: they must match a fresh build
+      # plugin/skills/ is generated and committed: they must match a fresh build
       - name: plugin/ is up to date
         run: |
           if [[ -n "$(git status --porcelain -- plugin)" ]]; then

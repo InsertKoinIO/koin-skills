@@ -9,9 +9,9 @@ themselves.
 **Never modify `plugin/skills/` directly — edit `src/`, then run `./build.sh`.**
 `plugin/` is the installed plugin (marketplace `"source": "./plugin"`,
 `claude --plugin-dir plugin`, the Anthropic directory tracking `main` with plugin
-path `plugin`). Its `skills/` and `LICENSE` are generated and committed, so they
-can't be git-ignored. CI fails when they differ from a fresh build;
-`.gitattributes` collapses them in PR diffs.
+path `plugin`). Its `skills/` is generated and committed, so it can't be
+git-ignored. CI fails when it differs from a fresh build; `.gitattributes`
+collapses it in PR diffs.
 
 `plugin/` holds only Markdown, text, JSON, YAML and images: the directory refuses
 scripts and `CLAUDE.md` / `AGENTS.md` from unverified organizations, so repo
@@ -60,7 +60,9 @@ files, `src/shared/` holds the shared references. Skills link to shared files as
 - `scripts/check_build.py` (after) — every generated skill holds all its source
   files and all shared files, byte-identical, every `references/*.md` link
   resolves, `build/plugin/`, each `.skill` bundle and the plugin zip match
-  `plugin/skills/`, and `plugin/` holds only file types the directory accepts.
+  `plugin/skills/`, and `plugin/` holds only file types the directory accepts,
+  with at most 500 KiB of text (the directory's cap). Every `src/shared/` byte
+  ships once per skill, so it counts four times.
 
 Local drafts go in `draft/` (git-ignored, never shipped).
 
@@ -72,8 +74,7 @@ Local drafts go in `draft/` (git-ignored, never shipped).
 
 This validates `plugin/.claude-plugin/plugin.json` and `.claude-plugin/marketplace.json`
 (including that the plugin name is consistent across both and that the
-marketplace source is `./plugin`), regenerates `plugin/skills/` and
-`plugin/LICENSE`, copies the plugin to `build/plugin/` (the evals write their suite
+marketplace source is `./plugin`), regenerates `plugin/skills/`, copies the plugin to `build/plugin/` (the evals write their suite
 there, never into the repo) and builds `build/<skill>-skill.skill` (one per
 skill) and `build/koin-plugin.zip`. Commit `src/` and `plugin/` together;
 everything under `build/` is git-ignored.

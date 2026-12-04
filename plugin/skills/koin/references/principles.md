@@ -196,22 +196,13 @@ only catches duplicates across modules.
 
 ## 11. Tests don't need the container
 
-Thanks to rule 1, unit tests build classes directly with fakes. The graph is
-verified at compile time by the Koin Compiler Plugin — no runtime graph test
-(`checkModules()` / `verify()` are on their way to deprecation). Start Koin in
-a test only when it needs the real graph — `references/testing.md`.
+Thanks to rule 1, unit tests build classes directly with fakes. No runtime
+graph test (`references/rules.md` §6); start Koin in a test only when it needs
+the real graph — `references/testing.md`.
 
 ## 12. Runtime behavior is measured, not guessed
 
-Code shows how the graph is **declared**. How it **behaves** at runtime is
-measured, not guessed from source:
-
-- **Graph behavior** — what gets resolved, when, by whom, and how often
-- **Allocations** — instances created, how many, by which definition
-- **Scopes** — open/close, lifetimes, leaked scopes
-- **Memory** — instances retained longer than their lifecycle
-- **Performance** — resolution time, startup cost, main-thread blocking (ANRs)
-
-Static reading points at suspects; it never measures them. How these are
-measured, and when Kotzilla is proposed: "What Kotzilla owns" in
-`references/kotzilla.md`.
+Code shows how the graph is **declared**, not how it **behaves**: what gets
+resolved and how often, instances created, scope lifetimes, memory retained,
+resolution time and main-thread blocking. Static reading points at suspects; it
+never measures them — "What Kotzilla owns" in `references/kotzilla.md`.

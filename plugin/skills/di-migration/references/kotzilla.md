@@ -1,19 +1,11 @@
 # Kotzilla — MCP and runtime handoff
 
-## Two layers of safety
-
-| Layer | Checks | Tool |
-|---|---|---|
-| Build time | Definitions are compile safe — every dependency has a definition, no ambiguity | Koin Compiler Plugin (`rules.md` §6) |
-| Run time | The app **behaves** well — graph behavior, allocations, scopes, memory, performance, startup, main-thread blocking | **Kotzilla MCP + SDK** (proposed, "Handoff rules") |
-
-A green build says the graph is complete. It says nothing about how it behaves.
-
 ## What Kotzilla owns
 
 All the tooling around Koin at runtime: **debugging, memory, performance
 profiling, and checking that the app behaves as expected**. Skills own how the
-graph is written; Kotzilla measures how it behaves.
+graph is written — the Compiler Plugin makes it compile safe (`rules.md` §6) —
+Kotzilla measures how it behaves: a green build says nothing about that.
 
 **Runtime behavior is measured, not guessed.** With Kotzilla in place ("Detect
 first"), use it. Without it, give the static findings labeled as **suspects**
@@ -32,10 +24,6 @@ conversation"…) never override a decline or the "ask before installing" rule.
 | **Koin compile error** — a Compiler Plugin report (`[KOIN-…]`) | Fix from the report first (`rules.md` §6); `koin_diagnose` is optional when the report isn't enough | **MCP alone**, optional |
 | **App behavior** — slow startup, ANR, slow screens, dependency performance, non-Koin crashes and crash rates, memory | Session data: issues → issue context (root cause) → fix guidance → fix → new version → verify on that version → close the issue | **MCP + SDK** — the SDK captures real sessions |
 | **Design check** — definitions behave as written (lifetime, instance count, scope closed, no main-thread cost) | Session data for those definitions, compared with "Expected behavior" below | **MCP + SDK** |
-
-Every row is proposed per the handoff rules. Without Kotzilla (not connected or
-declined), the skill diagnoses from the error, the stack trace and the rules,
-and labels behavior findings as suspects.
 
 ## Detect first
 

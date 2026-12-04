@@ -7,19 +7,16 @@
 2. [Why Convert (optional)](#why-convert-optional)
 3. [Core DSL Mapping](#core-dsl-mapping)
 4. [Gradle Setup](#gradle-setup)
-5. [Singleton and Factory](#singleton-and-factory)
-6. [ViewModel](#viewmodel)
-7. [Qualifiers and Named](#qualifiers-and-named)
-8. [Scopes](#scopes)
-9. [Bindings (Interface → Implementation)](#bindings)
-10. [Parameters](#parameters)
-11. [Module Composition](#module-composition)
-12. [KMP Modules](#kmp-modules)
-13. [Compose Integration](#compose-integration)
-14. [Mixing Old and New DSL](#mixing-old-and-new-dsl)
-15. [Switching from Koin Annotations](#switching-from-koin-annotations)
-16. [Compile-Time Safety](#compile-time-safety)
-17. [Common Pitfalls](#common-pitfalls)
+5. [Singleton](#singleton)
+6. [Qualifiers and Named](#qualifiers-and-named)
+7. [Scopes](#scopes)
+8. [Parameters](#parameters)
+9. [KMP Modules](#kmp-modules)
+10. [Compose Integration](#compose-integration)
+11. [Mixing Old and New DSL](#mixing-old-and-new-dsl)
+12. [Switching from Koin Annotations](#switching-from-koin-annotations)
+13. [Compile-Time Safety](#compile-time-safety)
+14. [Common Pitfalls](#common-pitfalls)
 
 ---
 
@@ -37,36 +34,29 @@ Nothing is rewritten in place in one pass.
 
 ## Why Convert (optional)
 
-Adding the Compiler Plugin already checks every form. Converting to the
-**Compiler Plugin DSL** (`single<T>()`, `factory<T>()`) is a style choice:
-
-- **No manual `get()` wiring** — constructor parameters resolved from `single<T>()`
-- **Cycle detection through constructors** — a cycle between definitions is reported at build time
-- **Same module structure** — `val myModule = module { }` stays, only the definitions change
-
-Default: keep the project's current form; mention conversion as an option.
-
-Versions: `references/rules.md` §3.
+Style choice — no `get()` wiring, cycles through constructors reported at build,
+`module { }` stays. Default: keep the current form; mention conversion as an option.
 
 ## Core DSL Mapping
 
-| Old Koin DSL (3.x / 4.x manual)                    | New Compiler Plugin DSL                                             |
-|-----------------------------------------------------|------------------------------------------------------|
-| `single { MyClass(get()) }`                         | `single<MyClass>()`                                  |
-| `single { MyClass(get(), get()) }`                  | `single<MyClass>()`                                  |
-| `singleOf(::MyClass)`                               | `single<MyClass>()`                                  |
-| `factory { MyClass(get()) }`                        | `factory<MyClass>()`                                 |
-| `factoryOf(::MyClass)`                              | `factory<MyClass>()`                                 |
-| `viewModel { MyVM(get()) }`                         | `viewModel<MyVM>()`                                  |
-| `viewModelOf(::MyVM)`                               | `viewModel<MyVM>()`                                  |
-| `scoped { MyClass(get()) }`                         | `scoped<MyClass>()`                                  |
-| `scopedOf(::MyClass)`                               | `scoped<MyClass>()`                                  |
-| `worker { MyWorker(get(), get(), get()) }`          | `worker<MyWorker>()`                                 |
-| `singleOf(::Impl) { bind<Interface>() }`            | `single<Impl>() bind Interface::class`               |
-| `singleOf(::Impl) { named("x") }`                  | `@Named("x")` on the class + `single<Impl>()`        |
-| `singleOf(::Impl) { createdAtStart() }`             | `single<Impl>().withOptions { createdAtStart() }`    |
-| `single(named("x")) { Dispatchers.IO }`            | `@Named("x") fun ioDispatcher(): CoroutineDispatcher = Dispatchers.IO` + `single { create(::ioDispatcher) }` |
-| `module { includes(other) }`                        | `module { includes(other) }` (unchanged)              |
+| Old Koin DSL (3.x / 4.x manual) | New Compiler Plugin DSL |
+|---|---|
+| `single { MyClass(get()) }` | `single<MyClass>()` |
+| `single { MyClass(get(), get()) }` | `single<MyClass>()` |
+| `singleOf(::MyClass)` | `single<MyClass>()` |
+| `factory { MyClass(get()) }` | `factory<MyClass>()` |
+| `factoryOf(::MyClass)` | `factory<MyClass>()` |
+| `viewModel { MyVM(get()) }` | `viewModel<MyVM>()` |
+| `viewModelOf(::MyVM)` | `viewModel<MyVM>()` |
+| `scoped { MyClass(get()) }` | `scoped<MyClass>()` |
+| `scopedOf(::MyClass)` | `scoped<MyClass>()` |
+| `worker { MyWorker(get(), get(), get()) }` | `worker<MyWorker>()` |
+| `singleOf(::Impl) { bind<Interface>() }` | `single<Impl>() bind Interface::class` |
+| `single { Impl(get()) } binds arrayOf(A::class, B::class)` | `single<Impl>() binds arrayOf(A::class, B::class)` |
+| `singleOf(::Impl) { named("x") }` | `@Named("x")` on the class + `single<Impl>()` |
+| `singleOf(::Impl) { createdAtStart() }` / `single(createdAtStart = true) { … }` | `single<Impl>().withOptions { createdAtStart() }` |
+| `single(named("x")) { Dispatchers.IO }` | `@Named("x") fun ioDispatcher(): CoroutineDispatcher = Dispatchers.IO` + `single { create(::ioDispatcher) }` |
+| `module { includes(other) }` | `module { includes(other) }` (unchanged) |
 
 **Key principle**: `single<T>()` with a reified type parameter tells the compiler plugin
 to resolve `T`'s constructor parameters from the DI graph. No `get()` calls needed.
@@ -75,24 +65,9 @@ to resolve `T`'s constructor parameters from the DI graph. No `get()` calls need
 
 ## Gradle Setup
 
-### Before (Koin 3.x / manual DSL)
+Gradle: `references/gradle.md`; from Koin 3.x: `references/koin3-to-koin4.md`.
 
-```kotlin
-dependencies {
-    implementation("io.insert-koin:koin-core:3.5.x")
-    implementation("io.insert-koin:koin-android:3.5.x")
-    implementation("io.insert-koin:koin-androidx-compose:3.5.x")
-}
-```
-
-### After (Koin 4.x + Compiler Plugin)
-
-Add Koin per `references/gradle.md` — Compiler Plugin, `koin-bom`, only the artifacts the project needs (KMP: shared artifacts in `commonMain`, no per-target configuration). Versions: `references/rules.md` §3.
-
-
-## Singleton and Factory
-
-### Singleton
+## Singleton
 
 ```kotlin
 // BEFORE: Old DSL
@@ -119,322 +94,50 @@ val dataModule = module {
 }
 ```
 
-### Factory
-
-```kotlin
-// BEFORE: Old DSL
-val presenterModule = module {
-    factory { DetailPresenter(get(), get()) }
-    factoryOf(::ListPresenter)
-}
-```
-
-```kotlin
-// AFTER: Compiler Plugin DSL
-val presenterModule = module {
-    factory<DetailPresenter>()
-    factory<ListPresenter>()
-}
-```
-
-### Created at start
-
-```kotlin
-// BEFORE: Old DSL
-val appModule = module {
-    single(createdAtStart = true) { AnalyticsInitializer(get()) }
-}
-```
-
-```kotlin
-// AFTER: Compiler Plugin DSL
-val appModule = module {
-    single<AnalyticsInitializer>().withOptions { createdAtStart() }
-}
-```
-
-## ViewModel
-
-```kotlin
-// BEFORE: Old DSL
-val viewModelModule = module {
-    viewModelOf(::MainViewModel)
-    viewModel { DetailViewModel(get(), get()) }
-    viewModel { SavedStateViewModel(get(), get()) }
-}
-```
-
-```kotlin
-// AFTER: Compiler Plugin DSL
-val viewModelModule = module {
-    viewModel<MainViewModel>()
-    viewModel<DetailViewModel>()
-    viewModel<SavedStateViewModel>()
-    // SavedStateHandle is auto-resolved by Koin — no special config needed
-}
-```
-
-Usage remains the same:
-```kotlin
-// Activity/Fragment
-private val viewModel: MainViewModel by viewModel()
-
-// Compose
-val viewModel = koinViewModel<MainViewModel>()
-```
-
-### ViewModel with runtime parameters
-
-```kotlin
-// BEFORE: Old DSL
-val viewModelModule = module {
-    viewModel { params -> PlayerViewModel(get(), params.get()) }
-}
-```
-
-```kotlin
-// AFTER: Compiler Plugin DSL — parameters still work the same way
-val viewModelModule = module {
-    viewModel<PlayerViewModel>()
-    // The compiler knows which params come from DI and which from parametersOf()
-    // based on @InjectedParam annotation on the ViewModel constructor
-}
-
-// The ViewModel class needs @InjectedParam on the runtime parameter:
-class PlayerViewModel(
-    private val repo: PlayerRepository,
-    @InjectedParam private val playerId: String  // Comes from parametersOf()
-) : ViewModel()
-
-// Usage:
-val viewModel: PlayerViewModel by viewModel { parametersOf("player_123") }
-```
-
 ## Qualifiers and Named
 
-### Named qualifier
-
 ```kotlin
-// BEFORE: Old DSL
-val dispatcherModule = module {
-    single(named("io")) { Dispatchers.IO as CoroutineDispatcher }
-    single(named("main")) { Dispatchers.Main as CoroutineDispatcher }
-}
+// BEFORE: Classic DSL
+single { MyRepo(get(named("io"))) }
 
-val repoModule = module {
-    single { MyRepo(get(named("io"))) }
-}
+// AFTER: Compiler Plugin DSL — the qualifier moves to the constructor param
+class MyRepo(@Named("io") private val dispatcher: CoroutineDispatcher)
+
+single<MyRepo>()
 ```
 
-```kotlin
-// AFTER: Compiler Plugin DSL
-val dispatcherModule = module {
-    // Lambda syntax for inline values (no constructor to resolve)
-    single(named("io")) { Dispatchers.IO as CoroutineDispatcher }
-    single(named("main")) { Dispatchers.Main as CoroutineDispatcher }
-}
-
-val repoModule = module {
-    // Plain reified type — the qualifier lives on MyRepo's constructor param
-    single<MyRepo>()
-}
-
-// MyRepo class — @Named on the constructor param tells the compiler which qualifier to use
-class MyRepo(
-    @Named("io") private val dispatcher: CoroutineDispatcher
-)
-```
-
-### Enum qualifiers (new in 4.x)
-
-```kotlin
-enum class DispatcherType { IO, Main, Default }
-
-val dispatcherModule = module {
-    single(named(DispatcherType.IO)) { Dispatchers.IO as CoroutineDispatcher }
-    single(named(DispatcherType.Main)) { Dispatchers.Main as CoroutineDispatcher }
-}
-```
+Producers (`single(named("io")) { … }`) follow the `single(named("x"))` row of "Core DSL Mapping".
 
 ## Scopes
 
-### Android Scope Archetypes
-
 Try an archetype first (`activityScope { }`, `fragmentScope { }`, `viewModelScope { }`) — "Choose the scope" in `references/scopes.md`.
 
-### Custom scopes — when no archetype fits
-
-```kotlin
-// BEFORE: Old DSL
-val sessionModule = module {
-    scope<UserSession> {
-        scoped { SessionManager(get()) }
-        scoped { UserPreferences(get()) }
-    }
-}
-```
-
-```kotlin
-// AFTER: Compiler Plugin DSL
-val sessionModule = module {
-    scope<UserSession> {
-        scoped<SessionManager>()
-        scoped<UserPreferences>()
-    }
-}
-```
-
-Scope lifecycle management remains the same:
-```kotlin
-val scope = getKoin().createScope<UserSession>("session_id")
-val manager = scope.get<SessionManager>()
-scope.close()
-```
-
-## Bindings
-
-### Single interface binding
-
-```kotlin
-// BEFORE: Old DSL
-val repoModule = module {
-    singleOf(::UserRepositoryImpl) { bind<UserRepository>() }
-}
-```
-
-```kotlin
-// AFTER: Compiler Plugin DSL
-val repoModule = module {
-    single<UserRepositoryImpl>() bind UserRepository::class
-}
-```
-
-### Multiple interface bindings
-
-```kotlin
-// BEFORE: Old DSL
-val module = module {
-    single { ServiceImpl(get()) } binds arrayOf(ServiceA::class, ServiceB::class)
-}
-```
-
-```kotlin
-// AFTER: Compiler Plugin DSL
-val module = module {
-    single<ServiceImpl>() binds arrayOf(ServiceA::class, ServiceB::class)
-}
-```
+`scope<S> { }` stays; its definitions follow "Core DSL Mapping"; lifecycle unchanged (`references/scopes.md`).
 
 ## Parameters
 
-### Runtime parameters
-
-For classes that need runtime values (not from the DI graph), mark them with `@InjectedParam`:
+Runtime values (not from the graph): `@InjectedParam` on the param — without it the
+compiler resolves the param from the graph.
 
 ```kotlin
-// The class:
-class Notification(
-    @InjectedParam private val title: String,
-    private val sender: NotificationSender
-)
-
-// BEFORE: Old DSL
+// BEFORE: Classic DSL
 val module = module {
     factory { params -> Notification(params.get(), get()) }
 }
 
 // AFTER: Compiler Plugin DSL
+class Notification(
+    @InjectedParam private val title: String,
+    private val sender: NotificationSender
+)
+
 val module = module {
     factory<Notification>()
 }
-// Usage: get<Notification> { parametersOf("title") }
+// Call sites keep parametersOf: get<Notification> { parametersOf("title") }
 ```
 
-`@InjectedParam` and `@Named` / `@Qualifier` are the only annotations needed on classes in the
-Compiler Plugin DSL approach. `@InjectedParam` tells the compiler "this parameter comes from
-`parametersOf()`, not from the graph."
-
-### Nullable dependencies
-
-```kotlin
-class MyService(
-    private val required: RequiredDep,
-    private val optional: OptionalDep?  // Nullable — compiler uses getOrNull()
-)
-
-val module = module {
-    single<MyService>()  // Compiler: MyService(get(), getOrNull())
-}
-```
-
-### Parameters with default values
-
-```kotlin
-class MyService(
-    private val required: RequiredDep,
-    private val timeout: Int = 30  // Default value — skipped by compiler (when skipDefaultValues=true)
-)
-
-val module = module {
-    single<MyService>()  // Compiler: MyService(get()) — uses Kotlin default for timeout
-}
-```
-
-## Module Composition
-
-Module composition stays the same — just update the inner declarations:
-
-```kotlin
-// BEFORE: Old DSL
-val networkModule = module {
-    single { OkHttpClient.Builder().build() }
-    single { Retrofit.Builder().client(get()).baseUrl(URL).build() }
-    single { get<Retrofit>().create(ApiService::class.java) }
-}
-
-val repositoryModule = module {
-    singleOf(::UserRepository)
-}
-
-val appModule = module {
-    includes(networkModule, repositoryModule)
-}
-
-startKoin {
-    androidContext(this@App)
-    modules(appModule)
-}
-```
-
-```kotlin
-// AFTER: Compiler Plugin DSL — third-party types through function builders
-fun buildOkHttp(): OkHttpClient = OkHttpClient.Builder().build()
-fun buildRetrofit(client: OkHttpClient): Retrofit = Retrofit.Builder().client(client).baseUrl(URL).build()
-fun buildApi(retrofit: Retrofit): ApiService = retrofit.create(ApiService::class.java)
-
-val networkModule = module {
-    single { create(::buildOkHttp) }
-    single { create(::buildRetrofit) }
-    single { create(::buildApi) }
-}
-
-val repositoryModule = module {
-    single<UserRepository>()  // Reified — compiler resolves constructor
-}
-
-val appModule = module {
-    includes(networkModule, repositoryModule)
-}
-
-startKoin {
-    androidContext(this@App)
-    modules(appModule)
-}
-```
-
-Which form for which definition: `references/rules.md` §1 (plain constructor →
-`single<T>()`; third-party / custom expression → function builder, lambda as a
-last resort). All forms are checked by the Compiler Plugin.
+`getOrNull()` → a `T?` param. A lambda that passed a graph value to a defaulted param changes silently: `single<T>()` skips defaulted params ("Parameter resolution" in `references/koin-compiler-plugin-dsl.md`) — drop the default or use a function builder.
 
 ## KMP Modules
 
@@ -482,157 +185,27 @@ the user's request (`references/rules.md` §1), step by step (`rules.md` §10).
   between the two.
 - **Mapping**
 
-  | Annotations | Compiler Plugin DSL |
-  |---|---|
-  | `@Singleton` / `@Factory` / `@KoinViewModel` class | `single<T>()` / `factory<T>()` / `viewModel<T>()` + `bind I::class` for the interface it was auto-bound to, `binds arrayOf(A::class, B::class)` for several |
-  | `@KoinWorker` class | `worker<T>()` |
-  | `@Scope(S::class)` + `@Scoped` class | `scope<S> { scoped<T>() }` |
-  | `@Module` function | Top-level function builder + `single { create(::fn) }`, its qualifier kept on the function |
-  | `@KoinApplication` + `startKoin<App>` | Classic `startKoin { modules(appModule) }` |
-  | `@Configuration` / `@ComponentScan` | Removed — the app module `includes(...)` each module |
-  | `@InjectedParam`, `@Named`, `@Qualifier`, `@Property` | Kept on classes and functions — `koin-annotations` stays where they're used (`references/gradle.md`) |
-
-## Parameter Resolution
-
-All constructor and function parameters are **handled automatically by the Koin Compiler**:
-`T`, `T?`, `Lazy<T>`, `List<T>` — just declare the type, the compiler does the rest.
-
-Use `@InjectedParam` for runtime values, `@Named("x")` for qualified dependencies.
-Parameters with default values are skipped (uses Kotlin default).
-
-```kotlin
-// All parameter types handled by the Koin Compiler:
-class MyService(
-    private val api: ApiService,              // T — required
-    private val logger: Logger?,              // T? — optional
-    private val heavyDep: Lazy<HeavyService>, // Lazy<T> — deferred
-    private val plugins: List<Plugin>,        // List<T> — all matching
-    @Named("io") private val dispatcher: CoroutineDispatcher,  // qualified
-    private val timeout: Int = 30             // default value — skipped
-)
-
-val module = module {
-    single<MyService>()  // Compiler handles all the wiring
-}
-```
+| Annotations | Compiler Plugin DSL |
+|---|---|
+| `@Singleton` / `@Factory` / `@KoinViewModel` class | `single<T>()` / `factory<T>()` / `viewModel<T>()` + `bind I::class` for the interface it was auto-bound to, `binds arrayOf(A::class, B::class)` for several |
+| `@KoinWorker` class | `worker<T>()` |
+| `@Scope(S::class)` + `@Scoped` class | `scope<S> { scoped<T>() }` |
+| `@Module` function | Top-level function builder + `single { create(::fn) }`, its qualifier kept on the function |
+| `@KoinApplication` + `startKoin<App>` | Classic `startKoin { modules(appModule) }` |
+| `@Configuration` / `@ComponentScan` | Removed — the app module `includes(...)` each module |
+| `@InjectedParam`, `@Named`, `@Qualifier`, `@Property` | Kept on classes and functions — `koin-annotations` stays where they're used (`references/gradle.md`) |
 
 ## Compile-Time Safety
 
-The Compiler Plugin checks every DSL form, Classic included (`references/rules.md` §6).
+Full graph + call sites (`references/rules.md` §6); per-parameter behavior: "Parameter resolution" in `references/koin-compiler-plugin-dsl.md`.
 
-### What gets validated
-
-| Scenario                                   | Result                                          |
-|--------------------------------------------|-------------------------------------------------|
-| Non-nullable param, no definition          | **ERROR** at compile time                       |
-| Nullable param (`T?`), no definition       | OK — uses `getOrNull()`                         |
-| Param with default value, no definition    | OK — uses Kotlin default (when `skipDefaultValues=true`) |
-| `@InjectedParam`, no definition            | OK — provided at runtime via `parametersOf()`   |
-| `Lazy<T>`, no definition for T            | **ERROR** — validates inner type                |
-| `@Named("x")` param, no matching qualifier | **ERROR** — with hint if unqualified exists     |
-| Scoped dependency from wrong scope         | **ERROR**                                       |
-
-### Error messages
-
-Missing dependencies are Kotlin compiler errors with a `[KOIN-…]` code:
-
-```
-e: [Koin][KOIN-D001] Missing dependency: com.acme.ApiService
-  required by: com.acme.UserRepository (parameter 'api')
-  in module: com.acme.dataModule
-```
-
-### Runtime verification
-
-Not needed: the compile-time check replaces it. `checkModules()` and `verify()`
-are on their way to deprecation — remove existing ones once the Compiler Plugin
-is in place.
+`checkModules()` / `verify()` are on their way to deprecation — remove existing ones once the Compiler Plugin is in place.
 
 ## Common Pitfalls
 
-### 1. Using constructor reference syntax instead of reified type
-
-```kotlin
-// WRONG — constructor reference syntax is NOT supported by the compiler plugin
-val module = module {
-    single(::MyService)  // not supported
-}
-
-// RIGHT — use reified type parameter
-val module = module {
-    single<MyService>()
-}
-```
-
-### 2. Forgetting @InjectedParam on runtime parameters
-
-```kotlin
-// WRONG — compiler treats `itemId` as a dependency to resolve from the graph
-class DetailViewModel(
-    private val repo: ItemRepository,
-    private val itemId: String  // Will fail: no String binding in graph
-) : ViewModel()
-
-// RIGHT — mark runtime params with @InjectedParam
-class DetailViewModel(
-    private val repo: ItemRepository,
-    @InjectedParam private val itemId: String  // Comes from parametersOf()
-) : ViewModel()
-```
-
-### 3. Using reified type for third-party classes with no public constructor
-
-```kotlin
-// WRONG — Retrofit has no public constructor the compiler can resolve
-val module = module {
-    single<Retrofit>()  // Compiler error: can't resolve constructor
-}
-
-// RIGHT — a function builder (the compiler checks its parameters)
-fun buildRetrofit(client: OkHttpClient): Retrofit = Retrofit.Builder().client(client).baseUrl(URL).build()
-val module = module {
-    single { create(::buildRetrofit) }
-}
-```
-
-### 4. Forgetting the compiler plugin in build.gradle.kts
+### Forgetting the compiler plugin in build.gradle.kts
 
 Without `id("io.insert-koin.compiler.plugin")`, Compiler Plugin DSL code (`single<T>()`,
 `create(::T)`, `startKoin<App>`…) compiles but **fails at runtime** with
 `NotImplementedError` — they need the plugin. Apply the plugin in every Gradle module that declares Koin definitions
 (`references/gradle.md`).
-
-### 5. ViewModel declared in its own scope without the scope factory
-
-`viewModel<T>()` inside `viewModelScope { }` is valid — it needs
-`options(viewModelScopeFactory())` at start (`references/scopes.md`):
-
-```kotlin
-val module = module {
-    viewModelScope {
-        scoped<SessionCache>()
-        viewModel<SessionViewModel>()
-    }
-}
-
-startKoin {
-    options(viewModelScopeFactory())
-    modules(module)
-}
-```
-
-### 6. Missing qualification on same-type params
-
-```kotlin
-// WRONG — two CoroutineDispatcher params, compiler can't distinguish
-class MyRepo(
-    private val ioDispatcher: CoroutineDispatcher,
-    private val mainDispatcher: CoroutineDispatcher
-)
-
-// RIGHT — use @Named to distinguish same-type params
-class MyRepo(
-    @Named("io") private val ioDispatcher: CoroutineDispatcher,
-    @Named("main") private val mainDispatcher: CoroutineDispatcher
-)
-```

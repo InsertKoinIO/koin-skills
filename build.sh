@@ -73,7 +73,6 @@ for dir in "$SRC"/skills/*/; do
 done
 [[ ${#SKILLS[@]} -gt 0 ]] || { echo "error: no src/skills/*/SKILL.md found" >&2; exit 1; }
 echo "assembled in plugin/skills/: ${SKILLS[*]}"
-cp "$ROOT/LICENSE" "$PLUGIN_SRC/LICENSE"
 
 # --- copy the plugin to build/plugin (evals write their suite into it) ------
 

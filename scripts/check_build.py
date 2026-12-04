@@ -12,7 +12,7 @@ For each src/skills/<name>/ source:
 
 For plugin/ (the Anthropic directory submission):
   - only Markdown, text, JSON, YAML and image files, no CLAUDE.md / AGENTS.md
-  - plugin/LICENSE is identical to LICENSE
+  - text files (images excepted) total 500 KiB at most, the directory's cap
 """
 import sys, zipfile, filecmp, re
 from pathlib import Path
@@ -84,8 +84,12 @@ for f in sorted(files(installed)):
         errors.append(f"plugin/{f}: instruction files are refused by the directory, keep them outside plugin/")
     elif path.suffix.lower() not in directory_types and path.name != "LICENSE":
         errors.append(f"plugin/{f}: file type refused by the directory, keep it outside plugin/")
-if not filecmp.cmp(root / "LICENSE", installed / "LICENSE", shallow=False):
-    errors.append("plugin/LICENSE differs from LICENSE")
+image_types = {".png", ".jpg", ".jpeg", ".gif", ".webp", ".ico"}
+text_bytes = sum((installed / f).stat().st_size for f in files(installed) if Path(f).suffix.lower() not in image_types)
+text_cap = 500 * 1024
+print(f"  plugin/ text: {text_bytes / 1024:.1f} KiB of {text_cap // 1024} KiB")
+if text_bytes > text_cap:
+    errors.append(f"plugin/ text is {text_bytes / 1024:.1f} KiB, over the directory's {text_cap // 1024} KiB cap: each src/shared/ byte counts once per skill")
 
 if errors:
     print("\n".join("error: " + e for e in errors), file=sys.stderr)
