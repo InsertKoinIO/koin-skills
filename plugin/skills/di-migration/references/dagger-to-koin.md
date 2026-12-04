@@ -41,7 +41,7 @@ ordering and cleanup: `references/bridging.md`.
 | `@Reusable` | `@Singleton` (closest approximation) |
 | `@Component.Factory` / `@Component.Builder` | `startKoin { }`; each `@BindsInstance` argument → a startup value: `androidContext` or `koin.declare` + `@Provided` ("Values known at startup" in `references/entry-points.md`) |
 | `@Subcomponent.Factory` argument | A value declared into the scope when it opens ("Scope with a runtime value" in `references/scopes.md`) |
-| `MembersInjector`, `@Inject lateinit var` fields | `by inject()` delegate or `get()` direct; `appComponent.inject(this)` calls deleted |
+| `MembersInjector`, `@Inject lateinit var` fields | Entry point → `by inject()` (`references/entry-points.md`); normal class → constructor injection; `appComponent.inject(this)` calls deleted |
 | `@Named`, `@Qualifier` (javax / jakarta), incl. custom `@Qualifier` annotations | **Reuse as-is** — "Qualifiers" below |
 
 ## Gradle Changes
@@ -92,7 +92,7 @@ function builder, `references/principles.md` rule 1.
 Dagger subcomponents and their custom `@Scope` annotations model a lifecycle
 hierarchy. In Koin: the scope archetype when the subcomponent follows an
 Activity, Fragment or ViewModel (an `@ActivityScope` subcomponent →
-`@ActivityScope` + `AndroidScopeComponent` in the Activity), otherwise a custom
+Koin's `@ActivityScope` from `org.koin.android.annotation` + `AndroidScopeComponent` in the Activity — import it explicitly where the project declares its own `@ActivityScope`), otherwise a custom
 `@Scope` ("Choose the scope" in `references/scopes.md`). A session subcomponent
 → a custom scope:
 
@@ -116,8 +116,9 @@ interface AppComponent {
 }
 ```
 
-AFTER: `@Scope(SessionScope::class) @Scoped` on each binding (`SessionScope` a
-plain class, the Dagger annotation deleted); one owner opens it at login —
+AFTER: `@Scope(SessionScopeId::class) @Scoped` on each binding (`SessionScopeId` a
+plain class; the Dagger `@SessionScope` annotation goes when the subcomponent's
+last binding has moved); one owner opens it at login —
 declaring any `@Subcomponent.Factory` argument (`@BindsInstance userId`) into it
 — and closes it at logout: "Scope with a runtime value" in `references/scopes.md`.
 

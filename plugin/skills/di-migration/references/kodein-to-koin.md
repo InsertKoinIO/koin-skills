@@ -163,7 +163,8 @@ val testDI = DI {
 }
 ```
 
-`allowOverride` / `overrides = true` → a later module overrides —
+`allowOverride` / `overrides = true` → the fake in a module loaded after the app's:
+`modules(appModule, module { single<FakeRepository>() bind Repository::class })` —
 `references/testing.md`.
 
 Graph verification: the **Koin Compiler Plugin** checks the full graph and the

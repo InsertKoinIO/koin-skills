@@ -35,7 +35,7 @@ Koin definitions read bindings still owned by Toothpick through a
 | `KTP.openScope(name)` | `getKoin().createScope<T>(id)` |
 | `KTP.closeScope(name)` | `scope.close()` |
 | `scope.getInstance(Class)` | `scope.get<Class>()` or `by inject()` |
-| `@Inject` fields + `Toothpick.inject(this, scope)` | `by inject()` delegate, the `inject` call removed; `@Inject @Named("main") lateinit var` → `by inject(named("main"))` |
+| `@Inject` fields + `Toothpick.inject(this, scope)` | Entry point → `by inject()` delegate (`@Inject @Named("main") lateinit var` → `by inject(named("main"))`); normal class → constructor injection; the `inject` call removed |
 | `@Inject` constructor, `@InjectConstructor` | `@Factory` on the class (new instance per injection) |
 | `@Singleton` | `@Singleton` |
 | `@ProvidesSingleton` | `@Singleton` on `@Module` function |
@@ -87,6 +87,22 @@ class MainActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         val scope = KTP.openScopes(application, this)
         scope.installModules(ActivityModule())
+        Toothpick.inject(this, scope)
+    }
+
+    override fun onDestroy() {
+        super.onDestroy()
+        KTP.closeScope(this)
+    }
+}
+
+class DetailFragment : Fragment() {
+    @Inject lateinit var presenter: DetailPresenter
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        val scope = KTP.openScopes(application, activity, this)
+        scope.installModules(FragmentModule())
         Toothpick.inject(this, scope)
     }
 

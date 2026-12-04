@@ -87,6 +87,8 @@ val dataModule = module {
     // Custom creation logic — function builders (references/rules.md §1)
     single { create(::buildDatabase) }
     single { create(::buildUserDao) }
+    // `create(…)` must be the lambda's only statement; legacy lambdas with more:
+    // `koinCompiler { unsafeDslChecks = false }` until they're converted
 
     // Classes you own with standard constructors — use reified type
     single<UserRepository>()

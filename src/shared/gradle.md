@@ -48,6 +48,7 @@ dependencies {
       compileSafety = true       // compile-time graph check (default: true) — keep it on
       skipDefaultValues = true   // don't inject parameters that have a default value (default: true)
       userLogs = true            // log detected components in the build output (default: false)
+      debugLogs = true           // trace the plugin's own processing (default: false)
   }
   ```
 - **Multi-module** — the compile-time check at the entry point (`rules.md` §6)

@@ -48,7 +48,7 @@ binding that needs one already moved: "The other direction" in
 | `@Provides` | `@Singleton` / `@Factory` on a function in `@Module` |
 | `@Binds` | `@Singleton` on impl class, auto-bound to the interface ("Bindings" in `references/koin-annotations.md`); the `@Binds` module deleted |
 | `@Named`, `@Qualifier` (javax / jakarta), incl. custom `@Qualifier` annotations | **Reuse as-is** |
-| `@AssistedInject` / `@Assisted` | `@InjectedParam` on runtime parameters; `@AssistedFactory` deleted. ViewModel → "ViewModel Migration"; other class → `@Factory`, `get { parametersOf(…) }` |
+| `@AssistedInject` / `@Assisted` | `@InjectedParam` on runtime parameters; `@AssistedFactory` deleted. ViewModel → "ViewModel Migration"; other class → `@Factory`; at an entry point `get` / `inject { parametersOf(…) }`, in a normal class a `Scope` parameter + `scope.get { parametersOf(…) }` is a service locator: state the cost and get the user's OK first (`references/rules.md` §8) |
 | `@HiltWorker` | `@KoinWorker` |
 
 ## Gradle Changes

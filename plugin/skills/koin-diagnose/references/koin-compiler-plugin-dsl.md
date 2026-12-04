@@ -195,7 +195,7 @@ the parameter type control the resolution:
 | `T` | Required — compile error if missing |
 | `T?` | Optional — `null` if no definition |
 | `List<T>` | All definitions of `T` (or bound to `T`) — the same class twice needs a qualifier each (`references/principles.md` rule 10) |
-| `Lazy<T>` | Deferred — resolved on first access |
+| `Lazy<T>` | Deferred — resolved on first access; `T` still checked at compile time |
 | Default-valued param | Skipped — Kotlin default used, even when the graph has a definition (`skipDefaultValues`, `references/gradle.md`) |
 
 For runtime parameters, the **preferred form is `@InjectedParam` on the
