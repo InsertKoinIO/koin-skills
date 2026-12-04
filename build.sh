@@ -77,7 +77,7 @@ echo "assembled in plugin/skills/: ${SKILLS[*]}"
 # --- copy the plugin to build/plugin (evals write their suite into it) ------
 
 mkdir -p "$PLUGIN_DIR/.claude-plugin"
-cp "$PLUGIN_SRC/.claude-plugin/plugin.json" "$PLUGIN_SRC/.claude-plugin/icon.png" "$PLUGIN_DIR/.claude-plugin/"
+cp "$PLUGIN_SRC/.claude-plugin/plugin.json" "$PLUGIN_DIR/.claude-plugin/"
 cp -R "$SKILLS_OUT" "$PLUGIN_DIR/skills"
 cp "$ROOT/README.md" "$ROOT/LICENSE" "$ROOT/CHANGELOG.md" "$PLUGIN_DIR/"
 

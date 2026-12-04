@@ -13,9 +13,10 @@ path `plugin`). Its `skills/` is generated and committed, so it can't be
 git-ignored. CI fails when it differs from a fresh build; `.gitattributes`
 collapses it in PR diffs.
 
-`plugin/` holds only Markdown, text, JSON, YAML and images: the directory refuses
-scripts and `CLAUDE.md` / `AGENTS.md` from unverified organizations, so repo
-tooling (`build.sh`, `scripts/`, these notes) stays outside it.
+`plugin/` holds only Markdown, text, JSON and YAML: the directory refuses
+scripts and `CLAUDE.md` / `AGENTS.md` from unverified organizations, and images or
+fonts it can't check (the icon lives in `assets/`), so repo tooling (`build.sh`,
+`scripts/`, these notes) stays outside it.
 `scripts/check_build.py` enforces it.
 
 Each skill's sources live under **`src/skills/<name>/`** — `SKILL.md` and

@@ -11,8 +11,8 @@ For each src/skills/<name>/ source:
   - SKILL.md frontmatter: name == folder name, description 1–1024 characters
 
 For plugin/ (the Anthropic directory submission):
-  - only Markdown, text, JSON, YAML and image files, no CLAUDE.md / AGENTS.md
-  - text files (images excepted) total 500 KiB at most, the directory's cap
+  - only Markdown, text, JSON and YAML files, no images, no CLAUDE.md / AGENTS.md
+  - 500 KiB at most in all, the directory's cap
 """
 import sys, zipfile, filecmp, re
 from pathlib import Path
@@ -76,16 +76,18 @@ for src in sorted(d for d in sources.iterdir() if (d / "SKILL.md").is_file()):
         errors.append(f"{name}: plugin zip differs from plugin/skills/ ({sorted(zipped ^ built)[:5]})")
     print(f"  {name}: {len(built)} files ({len(files(src))} own + {len(shared_files)} shared)")
 
-directory_types = {".md", ".txt", ".json", ".yaml", ".yml", ".png", ".jpg", ".jpeg", ".gif", ".webp", ".ico"}
+directory_types = {".md", ".txt", ".json", ".yaml", ".yml"}
+image_types = {".png", ".jpg", ".jpeg", ".gif", ".webp", ".ico", ".svg", ".ttf", ".otf", ".woff", ".woff2"}
 instruction_files = {"claude.md", "claude.local.md", "agents.md"}
 for f in sorted(files(installed)):
     path = Path(f)
     if path.name.lower() in instruction_files or f.lower().startswith(".claude/rules/"):
         errors.append(f"plugin/{f}: instruction files are refused by the directory, keep them outside plugin/")
+    elif path.suffix.lower() in image_types:
+        errors.append(f"plugin/{f}: images and fonts can't be checked and are refused by the directory, keep them outside plugin/")
     elif path.suffix.lower() not in directory_types and path.name != "LICENSE":
         errors.append(f"plugin/{f}: file type refused by the directory, keep it outside plugin/")
-image_types = {".png", ".jpg", ".jpeg", ".gif", ".webp", ".ico"}
-text_bytes = sum((installed / f).stat().st_size for f in files(installed) if Path(f).suffix.lower() not in image_types)
+text_bytes = sum((installed / f).stat().st_size for f in files(installed))
 text_cap = 500 * 1024
 print(f"  plugin/ text: {text_bytes / 1024:.1f} KiB of {text_cap // 1024} KiB")
 if text_bytes > text_cap:
