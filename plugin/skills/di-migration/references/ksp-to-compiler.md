@@ -127,7 +127,7 @@ startKoin {
 }
 ```
 
-AFTER: each root `@Module` gains `@Configuration` (triad); `@KoinApplication` + `startKoin<App>`: "App entry point" in `references/koin-annotations.md`; explicit loading: `references/rules.md` §5.
+AFTER: each root `@Module` gains `@Configuration` (triad); `@KoinApplication` + `startKoin<App>`: "App entry point" in `references/koin-annotations.md`; explicit loading: `references/rules.md` §5. Adding parentheses (`AppModule().module()`) compiles, but a single module isn't compile checked: don't stop there.
 
 ## New Features
 
