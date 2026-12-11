@@ -1,7 +1,8 @@
 # Testing with Koin
 
 **Graph verification is compile-time** — the Koin Compiler Plugin checks it at
-build time. No `checkModules()` / `verify()` test (`rules.md` §6).
+build time. No `checkModules()` (deprecated) or `verify()` test; without the
+plugin, a `verify()` test (`rules.md` §6).
 
 ## Plain unit tests — no Koin
 

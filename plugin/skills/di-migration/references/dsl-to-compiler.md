@@ -201,7 +201,7 @@ the user's request (`references/rules.md` §1), step by step (`rules.md` §10).
 
 Full graph + call sites (`references/rules.md` §6); per-parameter behavior: "Parameter resolution" in `references/koin-compiler-plugin-dsl.md`.
 
-`checkModules()` / `verify()` are on their way to deprecation — remove existing ones once the Compiler Plugin is in place.
+`checkModules()` is deprecated and `verify()` is redundant with the plugin — remove existing ones once the Compiler Plugin is in place.
 
 ## Common Pitfalls
 

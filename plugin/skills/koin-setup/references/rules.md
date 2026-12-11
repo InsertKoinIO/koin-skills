@@ -210,10 +210,10 @@ can't take a DSL `val`.
 The Koin Compiler Plugin checks the graph at build time, in two ways: the
 **full graph** at the Koin entry point (`startKoin` / `@KoinApplication`) and
 every **call site** (`get()`, `inject()`, `koinViewModel()`…). Don't write
-`checkModules()` / `verify()` tests — both are on their way to deprecation in
-favor of the Compiler Plugin. Without the plugin (the user's choice, §2) there
-is no compile-time check: verify by building, then running the paths that
-resolve the definitions.
+`checkModules()` tests (deprecated), nor `verify()` ones: the plugin covers
+them. Without the plugin (the user's choice, §2) there is no compile-time
+check: propose a `verify()` test (`koin-test`, JVM / Android), then build and
+run the paths that resolve the definitions.
 
 **Check that the check runs** — after setup, or a change to how Koin starts,
 propose this to the user as their step (it edits their code): remove a

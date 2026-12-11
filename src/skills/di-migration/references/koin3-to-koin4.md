@@ -48,4 +48,4 @@ bumped (`references/rules.md` §3, Kotlin bump); converting to Compiler Plugin D
 | `KoinApplication(application = { … })` composable | Android: start in `Application`, nothing in the tree · Compose-started app: `KoinApplication(configuration = koinConfiguration { … })` | `references/entry-points.md` (Compose app start) |
 | `KoinContext { }` | Removed (deprecated) | — |
 | `scope(named<MyActivity>()) { scoped { … } }` | `scope<MyActivity> { scoped<T>() }`, or an archetype: `activityScope { }` / `fragmentScope { }` / `viewModelScope { }` | `references/scopes.md` |
-| `checkModules()` tests | Not emitted — compile-time verification replaces them (the APIs still exist) | `references/rules.md` §6, `references/testing.md` |
+| `checkModules()` tests | Not emitted — compile-time verification replaces them (`checkModules()` is deprecated, `verify()` still exists) | `references/rules.md` §6, `references/testing.md` |

@@ -282,7 +282,8 @@ in normal classes → constructor injection, never `KoinComponent` (`references/
 1. Update the module's tests first: `KoinTestRule` or `startKoin` in test setup,
    mock replacement (`references/testing.md`). Graph verification is
    compile-time (Compiler Plugin) — no new `checkModules { }` / `verify()`
-   tests. Show before/after for existing test files.
+   tests (without the plugin: `verify()`, `references/rules.md` §6). Show
+   before/after for existing test files.
 2. Run the loop's checks (items 3–5 of "Per-module validation loop" above),
    then commit (item 6).
 3. **Stop and ask the user for explicit acknowledgement before picking the next
