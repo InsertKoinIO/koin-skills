@@ -36,12 +36,14 @@ if annotations were used). `koin-androidx-compose` → `koin-compose` /
 **Kotlin below 2.3.20 and can't be bumped** — Koin 4.2.2 is built with Kotlin
 2.3.20 (metadata 2.3.0):
 
-- **Kotlin 2.2.x, JVM or Android only** — upgrade the Koin runtime to 4.x via
-  the BOM without the Compiler Plugin (it brings `kotlin-stdlib` 2.3.20), and
-  keep the existing `singleOf(::T)` / lambda definitions. No compile-time
-  check: propose a `verify()` test (`references/rules.md` §6).
-- **Kotlin below 2.2, or a KMP target other than the JVM** (iOS: "incompatible
-  ABI version") — Koin 4.2 can't be used: stay on the current Koin and say so.
+- **Kotlin 2.3.x** (JVM and iOS tested on 2.3.10), or **Kotlin 2.2.x in a JVM /
+  Android project** — upgrade the Koin runtime to 4.x via the BOM without the
+  Compiler Plugin (it brings `kotlin-stdlib` 2.3.20), and keep the existing
+  `singleOf(::T)` / lambda definitions. No compile-time check: propose a
+  `verify()` test (`references/rules.md` §6).
+- **Kotlin 2.2.x with a KMP native target** (iOS: "incompatible ABI version"),
+  **or Kotlin below 2.2** — Koin 4.2 can't be used: stay on the current Koin
+  and say so.
 
 Add the Compiler Plugin once Kotlin is bumped (`references/rules.md` §3, Kotlin
 bump); converting to Compiler Plugin DSL stays optional.
