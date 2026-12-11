@@ -194,8 +194,9 @@ co-located in the consumer module — per source, with startup ordering:
   migrate: the **`koin`** skill takes the task.
 - No DI at all → **`koin-setup`**.
 - Kotlin below `2.3.20` and the bump is impossible → stop and say so
-  (`references/rules.md` §3); only the Koin runtime upgrade without the plugin
-  remains (`references/koin3-to-koin4.md`).
+  (`references/rules.md` §3); only a Koin runtime upgrade without the plugin
+  remains, and only on Kotlin 2.2.x in a JVM / Android project
+  (`references/koin3-to-koin4.md`).
 
 ### Step 1 — Inventory
 
