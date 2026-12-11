@@ -231,9 +231,10 @@ the graph isn't verified.
 **Multi-module DSL apps** — the full graph is checked when compiling the Gradle
 module that calls `startKoin`. Library modules have no entry point, so the
 full-graph check doesn't run when they compile — expected. That module must
-declare at least one DSL definition of its own, or the DSL modules it loads from
-other Gradle modules aren't checked (`KOIN-W013`, plugin 1.2.x; same
-`userLogs` rule). That check sees another Gradle module's
+declare at least one DSL definition of its own (an app module that only
+`includes(...)` doesn't count), or the DSL modules it loads from other Gradle
+modules aren't checked (`KOIN-W013`, plugin 1.2.x; same `userLogs` rule). That
+check sees another Gradle module's
 definitions only through the compile classpath (`references/gradle.md`).
 
 When the build reports a Koin compile-safety error (`[KOIN-…]`), fix what the
