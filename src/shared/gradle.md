@@ -47,7 +47,7 @@ dependencies {
   koinCompiler {
       compileSafety = true       // compile-time graph check (default: true) — keep it on
       skipDefaultValues = true   // don't inject parameters that have a default value (default: true)
-      userLogs = true            // log detected components in the build output (default: false)
+      userLogs = true            // log detected components in the build output; from 1.2.4 also the `KOIN-W` notes on what the check couldn't follow (default: false)
       debugLogs = true           // trace the plugin's own processing (default: false)
   }
   ```

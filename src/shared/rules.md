@@ -218,14 +218,22 @@ resolve the definitions.
 **Check that the check runs** — after setup, or a change to how Koin starts,
 propose this to the user as their step (it edits their code): remove a
 definition a class needs, build, expect a `[KOIN-…]` error, restore it.
-A green build means the plugin doesn't see the modules — e.g. passed through a
-vararg (`modules(*mods)`): name the app module in `modules(...)` directly. A
-function that wraps `startKoin { modules(appModule) }` (KMP `initApp()`, §5) is
-checked normally. Until this check fails as expected, the graph isn't verified.
+A green build alone proves nothing: when the plugin can't see the modules —
+e.g. passed through a vararg (`modules(*mods)`) — it skips the graph check and
+says so with a `[KOIN-W…]` warning (`KOIN-W003` here). That warning shows by
+default up to plugin 1.2.3; from 1.2.4 only with `koinCompiler { userLogs = true }`
+(`references/gradle.md`), and a default build stays green and silent. Name the
+app module in `modules(...)` directly. Some forms are skipped with no warning at
+all (§5, escape hatch). A function that wraps `startKoin { modules(appModule) }`
+(KMP `initApp()`, §5) is checked normally. Until this check fails as expected,
+the graph isn't verified.
 
 **Multi-module DSL apps** — the full graph is checked when compiling the Gradle
 module that calls `startKoin`. Library modules have no entry point, so the
-full-graph check doesn't run when they compile — expected. That check sees another Gradle module's
+full-graph check doesn't run when they compile — expected. That module must
+declare at least one DSL definition of its own, or the DSL modules it loads from
+other Gradle modules aren't checked (`KOIN-W013`, plugin 1.2.x; same
+`userLogs` rule). That check sees another Gradle module's
 definitions only through the compile classpath (`references/gradle.md`).
 
 When the build reports a Koin compile-safety error (`[KOIN-…]`), fix what the
