@@ -3,6 +3,19 @@
 All notable changes to the **koin** plugin (successor of `koin-migration`) are documented in this file.
 This project follows [Semantic Versioning](https://semver.org/).
 
+## [2.0.5] - 2026-12-11
+
+Patch release: the shared rules match what Koin 4.2.2 and the Compiler Plugin 1.2.3 / 1.2.4 do when built and run. Annotated modules are loaded with `modules(T::class)`, the plugin's skipped-check warnings and `checkModules()` / `verify()` are described as they are, and the Kotlin fallback and the ViewModel scope opt-in are corrected.
+Update: `/plugin marketplace update koin-skills`.
+
+### Fixed
+- Loading an annotated module by hand (`rules.md` §5, `koin-annotations.md`, `testing.md`): the form is `modules(T::class)`, compile checked for one module or several. `module<T>()` and `modules(X().module())` with a single module give a green build with no warning (plugin 1.2.3 and 1.2.4): they are no longer written. `modules(A().module(), B().module())` is checked. The Koin KSP property `AppModule().module` stays banned
+- Mixing styles (`rules.md` §5): `includes(AnnotatedModule().module())` in a DSL module compiles but isn't checked, and a DSL definition that uses a type of that module gets a false `KOIN-D004`. Both styles are loaded in the same `startKoin { }`
+- Compile safety (`rules.md` §6, `gradle.md`): the plugin warns with `KOIN-W…` when it skips the graph check (`modules(*mods)` → `KOIN-W003`, a `startKoin` module with no DSL definition of its own → `KOIN-W013`), but from 1.2.4 those warnings show only with `koinCompiler { userLogs = true }`. A default build is green and silent, so "check that the check runs" stays
+- `checkModules()` is deprecated, `verify()` is not (`rules.md` §6, `testing.md`, `di-migration`): no graph test with the plugin; without it, a `verify()` test is proposed. `koin-setup` "Done when" no longer asks for a "graph-check test"
+- `di-migration` (Koin 3.x → 4.x): below Kotlin 2.3.20, the Koin 4.2.2 runtime works without the plugin on Kotlin 2.2.x for the JVM and Android only. Kotlin 2.1 fails on the metadata version, and iOS fails with "incompatible ABI version". Below 2.2 or on another KMP target, the project stays on its current Koin
+- `scopes.md`: `viewModelScopeFactory()` and `viewModelScope { }` need an opt-in (`KoinViewModelScopeApi`, plus `KoinExperimentalAPI` for the DSL), given as a `compilerOptions { optIn }` in the module's build file, and the two missing imports are listed
+
 ## [2.0.4] - 2026-12-04
 
 Patch release: the plugin fits the Anthropic directory's 500 KiB cap, migrated lifetimes follow each source framework, Kodein set bindings and `multiton` are flagged in the plan, and the Navigation 3 Activity delegate compiles.
