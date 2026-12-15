@@ -248,6 +248,8 @@ import org.koin.core.context.startKoin
 
 val appModule = module {
     includes(homeModule, settingsModule, dataModule)
+    // children in other Gradle modules: add a definition of the app's own here,
+    // or the graph isn't checked (KOIN-W013, references/rules.md §6)
 }
 
 class App : Application() {

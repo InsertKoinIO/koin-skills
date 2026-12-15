@@ -26,7 +26,7 @@ can be **reused without changes** in Koin annotation output.
 | `@ViewModelScope` | `org.koin.core.annotation.*` | ViewModel scope archetype (common) |
 | `@ActivityScope`, `@ActivityRetainedScope`, `@FragmentScope` | `org.koin.android.annotation.*` | Android scope archetypes |
 | `startKoin<App>`, `koinApplication<App>`, `koinConfiguration<App>` | `org.koin.plugin.module.dsl.*` | **Compiler-Plugin entry points** — reified, trigger auto-discovery. NOT `org.koin.core.context.startKoin` |
-| `module<T>()`, `modules(A::class, B::class)` inside `startKoin { }` | `org.koin.plugin.module.dsl.*` | **Annotations-only escape hatch** (variants, conditional loading, test overrides) — "Manual module retrieval" below |
+| `modules(A::class, B::class)` inside `startKoin { }` | `org.koin.plugin.module.dsl.*` | **Annotations-only escape hatch** (variants, conditional loading, test overrides) — "Manual module retrieval" below |
 
 Entry-point APIs (`androidContext`, `koinViewModel()`…): `references/entry-points.md`.
 
@@ -148,14 +148,14 @@ and `Lazy<T>` parameters resolve as in "Parameter resolution" in
 ## Manual module retrieval (escape hatch)
 
 ```kotlin
-import org.koin.plugin.module.dsl.module
 import org.koin.plugin.module.dsl.modules
 
 startKoin {
-    module<MyModule>()                          // one module — conditional/test wiring
-    modules(MyModule::class, OtherModule::class) // several
+    modules(MyModule::class, OtherModule::class)   // one or several — conditional/test wiring
 }
 ```
+
+Not `module<MyModule>()`: no compile-time check (`references/rules.md` §5).
 
 ## Not covered here
 

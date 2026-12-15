@@ -154,10 +154,13 @@ Safer at scale: the graph is discovered and verified by the Compiler Plugin.
 - **Missing any of the three on a root → silent runtime
   `NoDefinitionFoundException`, not a compile error.**
 - Escape hatch (variants, conditional loading, test overrides): load a module
-  explicitly inside `startKoin { }` with `module<AppModule>()` or
-  `modules(AppModule::class, OtherModule::class)` (both from
-  `org.koin.plugin.module.dsl`). **Never** `AppModule().module` (Koin KSP
-  idiom, breaks the Compiler Plugin path).
+  explicitly inside `startKoin { }` with
+  `modules(AppModule::class, OtherModule::class)` (`org.koin.plugin.module.dsl`),
+  compile checked for one module or several. **Not** `module<AppModule>()`, nor
+  `AppModule().module()` for a single module: Compiler Plugin 1.2.3 and 1.2.4
+  don't check them, with no warning (two modules or more in
+  `modules(A().module(), B().module())` are checked). **Never**
+  `AppModule().module` (Koin KSP idiom, doesn't compile with the Compiler Plugin).
 
 ### DSL configuration — assembling modules
 
@@ -167,7 +170,7 @@ The graph is assembled explicitly.
 - The app module **`includes(...)`** each child module (feature / Gradle
   module); children can include their own. Included modules are optimized by
   Koin — prefer `includes` over listing every module in `startKoin`.
-- `module<T>()` / `modules(T::class)` load annotated modules only.
+- `modules(T::class)` loads annotated modules only.
 
 ### Platforms
 
@@ -193,33 +196,45 @@ The graph is assembled explicitly.
 ### Mixing (only if the user asked for it)
 
 Each module keeps one style. Annotated and DSL modules load in the same
-`startKoin { }`: `modules(appModule)` then `module<AnnotatedModule>()`.
-`module<T>()` / `modules(T::class)` extend `KoinApplication`, so they work only
+`startKoin { }`: `modules(appModule)` then `modules(AnnotatedModule::class)`.
+`modules(T::class)` extends `KoinApplication`, so it works only
 inside the `startKoin { }` block — not in a `module { }`, not through a
-`KoinApplication` extension function. Neither style can include the other: a DSL module can't `includes`
-an annotated one, and `@Module(includes = [...])` can't take a DSL `val`.
+`KoinApplication` extension function. Neither style can include the other:
+`includes(AnnotatedModule().module())` in a DSL module compiles but isn't
+compile checked, and a DSL definition that uses a type from the annotated module
+gets a false `KOIN-D004` (plugin 1.2.3 and 1.2.4). `@Module(includes = [...])`
+can't take a DSL `val`.
 
 ## 6. Graph verification is compile-time
 
 The Koin Compiler Plugin checks the graph at build time, in two ways: the
 **full graph** at the Koin entry point (`startKoin` / `@KoinApplication`) and
 every **call site** (`get()`, `inject()`, `koinViewModel()`…). Don't write
-`checkModules()` / `verify()` tests — both are on their way to deprecation in
-favor of the Compiler Plugin. Without the plugin (the user's choice, §2) there
-is no compile-time check: verify by building, then running the paths that
-resolve the definitions.
+`checkModules()` tests (deprecated), nor `verify()` ones: the plugin covers
+them. Without the plugin (the user's choice, §2) there is no compile-time
+check: propose a `verify()` test (`koin-test`, JVM / Android), then build and
+run the paths that resolve the definitions.
 
 **Check that the check runs** — after setup, or a change to how Koin starts,
 propose this to the user as their step (it edits their code): remove a
 definition a class needs, build, expect a `[KOIN-…]` error, restore it.
-A green build means the plugin doesn't see the modules — e.g. passed through a
-vararg (`modules(*mods)`): name the app module in `modules(...)` directly. A
-function that wraps `startKoin { modules(appModule) }` (KMP `initApp()`, §5) is
-checked normally. Until this check fails as expected, the graph isn't verified.
+A green build alone proves nothing: when the plugin can't see the modules —
+e.g. passed through a vararg (`modules(*mods)`) — it skips the graph check and
+says so with a `[KOIN-W…]` warning (`KOIN-W003` here). That warning shows by
+default up to plugin 1.2.3; from 1.2.4 only with `koinCompiler { userLogs = true }`
+(`references/gradle.md`), and a default build stays green and silent. Name the
+app module in `modules(...)` directly. Some forms are skipped with no warning at
+all (§5, escape hatch). A function that wraps `startKoin { modules(appModule) }`
+(KMP `initApp()`, §5) is checked normally. Until this check fails as expected,
+the graph isn't verified.
 
 **Multi-module DSL apps** — the full graph is checked when compiling the Gradle
 module that calls `startKoin`. Library modules have no entry point, so the
-full-graph check doesn't run when they compile — expected. That check sees another Gradle module's
+full-graph check doesn't run when they compile — expected. That module must
+declare at least one DSL definition of its own (an app module that only
+`includes(...)` doesn't count), or the DSL modules it loads from other Gradle
+modules aren't checked (`KOIN-W013`, plugin 1.2.x; same `userLogs` rule). That
+check sees another Gradle module's
 definitions only through the compile classpath (`references/gradle.md`).
 
 When the build reports a Koin compile-safety error (`[KOIN-…]`), fix what the

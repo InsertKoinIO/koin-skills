@@ -1,7 +1,8 @@
 # Testing with Koin
 
 **Graph verification is compile-time** — the Koin Compiler Plugin checks it at
-build time. No `checkModules()` / `verify()` test (`rules.md` §6).
+build time. No `checkModules()` (deprecated) or `verify()` test; without the
+plugin, a `verify()` test (`rules.md` §6).
 
 ## Plain unit tests — no Koin
 
@@ -19,7 +20,7 @@ class CheckoutTest : KoinTest {
 
     @get:Rule
     val koinTestRule = KoinTestRule.create {
-        modules(checkoutModule)                    // Annotations: module<CheckoutModule>()
+        modules(checkoutModule)                    // Annotations: modules(CheckoutModule::class)
     }
 
     private val checkout: CheckoutUseCase by inject()   // injected automatically
@@ -37,7 +38,7 @@ class CheckoutTest : KoinTest {
 ```
 
 - Load **only the modules the test needs**. With Annotations, load them
-  explicitly with `module<T>()` or `modules(A::class, B::class)` from
+  explicitly with `modules(A::class, B::class)` from
   `org.koin.plugin.module.dsl` (`rules.md` §5 — test overrides are the escape
   hatch case).
 - If a test calls `startKoin` itself, it must `stopKoin()` after — the rule and

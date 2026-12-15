@@ -194,8 +194,9 @@ co-located in the consumer module — per source, with startup ordering:
   migrate: the **`koin`** skill takes the task.
 - No DI at all → **`koin-setup`**.
 - Kotlin below `2.3.20` and the bump is impossible → stop and say so
-  (`references/rules.md` §3); only the Koin runtime upgrade without the plugin
-  remains (`references/koin3-to-koin4.md`).
+  (`references/rules.md` §3); only a Koin runtime upgrade without the plugin
+  remains, and only on Kotlin 2.3.x, or 2.2.x in a JVM / Android project
+  (`references/koin3-to-koin4.md`).
 
 ### Step 1 — Inventory
 
@@ -282,7 +283,8 @@ in normal classes → constructor injection, never `KoinComponent` (`references/
 1. Update the module's tests first: `KoinTestRule` or `startKoin` in test setup,
    mock replacement (`references/testing.md`). Graph verification is
    compile-time (Compiler Plugin) — no new `checkModules { }` / `verify()`
-   tests. Show before/after for existing test files.
+   tests (without the plugin: `verify()`, `references/rules.md` §6). Show
+   before/after for existing test files.
 2. Run the loop's checks (items 3–5 of "Per-module validation loop" above),
    then commit (item 6).
 3. **Stop and ask the user for explicit acknowledgement before picking the next

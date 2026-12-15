@@ -33,10 +33,20 @@ AFTER: `references/gradle.md`. Remove KSP for Koin (`references/ksp-to-compiler.
 if annotations were used). `koin-androidx-compose` → `koin-compose` /
 `koin-compose-viewmodel` (one API on every target).
 
-**Kotlin below 2.3.20 and can't be bumped** — upgrade the Koin runtime to 4.x via
-the BOM without the Compiler Plugin, and keep the existing `singleOf(::T)` /
-lambda definitions (no compile-time check). Add the Compiler Plugin once Kotlin is
-bumped (`references/rules.md` §3, Kotlin bump); converting to Compiler Plugin DSL stays optional.
+**Kotlin below 2.3.20 and can't be bumped** — Koin 4.2.2 is built with Kotlin
+2.3.20 (metadata 2.3.0):
+
+- **Kotlin 2.3.x** (JVM and iOS tested on 2.3.10), or **Kotlin 2.2.x in a JVM /
+  Android project** — upgrade the Koin runtime to 4.x via the BOM without the
+  Compiler Plugin (it brings `kotlin-stdlib` 2.3.20), and keep the existing
+  `singleOf(::T)` / lambda definitions. No compile-time check: propose a
+  `verify()` test (`references/rules.md` §6).
+- **Kotlin 2.2.x with a KMP native target** (iOS: "incompatible ABI version"),
+  **or Kotlin below 2.2** — Koin 4.2 can't be used: stay on the current Koin
+  and say so.
+
+Add the Compiler Plugin once Kotlin is bumped (`references/rules.md` §3, Kotlin
+bump); converting to Compiler Plugin DSL stays optional.
 
 ## API changes
 
@@ -48,4 +58,4 @@ bumped (`references/rules.md` §3, Kotlin bump); converting to Compiler Plugin D
 | `KoinApplication(application = { … })` composable | Android: start in `Application`, nothing in the tree · Compose-started app: `KoinApplication(configuration = koinConfiguration { … })` | `references/entry-points.md` (Compose app start) |
 | `KoinContext { }` | Removed (deprecated) | — |
 | `scope(named<MyActivity>()) { scoped { … } }` | `scope<MyActivity> { scoped<T>() }`, or an archetype: `activityScope { }` / `fragmentScope { }` / `viewModelScope { }` | `references/scopes.md` |
-| `checkModules()` tests | Not emitted — compile-time verification replaces them (the APIs still exist) | `references/rules.md` §6, `references/testing.md` |
+| `checkModules()` tests | Not emitted — compile-time verification replaces them (`checkModules()` is deprecated, `verify()` still exists) | `references/rules.md` §6, `references/testing.md` |

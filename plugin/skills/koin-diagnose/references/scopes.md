@@ -49,7 +49,7 @@ class UserRepository(private val cache: UserCache)
 @ViewModelScope
 class UserViewModel(private val repository: UserRepository) : ViewModel()
 
-// Compiler Plugin DSL
+// Compiler Plugin DSL — import org.koin.viewmodel.scope.viewModelScope
 val appModule = module {
     viewModelScope {
         scoped<UserCache>()
@@ -59,6 +59,7 @@ val appModule = module {
 }
 
 // Start — required when the ViewModel is declared in its scope
+// (import org.koin.core.option.viewModelScopeFactory)
 startKoin {
     options(viewModelScopeFactory())
     // …
@@ -67,6 +68,11 @@ startKoin {
 
 - Without `viewModelScopeFactory()`, resolving the ViewModel fails with
   `No definition found for type 'UserViewModel' on scope '['_root_']'`.
+- `viewModelScopeFactory()` and the DSL `viewModelScope { }` are opt-in APIs:
+  without the opt-in the build warns (and fails with `allWarningsAsErrors`).
+  Opt in once, in the module's `build.gradle.kts`:
+  `kotlin { compilerOptions { optIn.addAll("org.koin.core.annotation.KoinViewModelScopeApi", "org.koin.core.annotation.KoinExperimentalAPI") } }`.
+  The Annotations path needs only `KoinViewModelScopeApi`.
 - Scoped instances are created when the ViewModel is first accessed and
   destroyed when it's cleared.
 - Don't call `viewModelScope()` inside the ViewModel when the option is on
